@@ -6,6 +6,7 @@ const { initializeApp, getApps } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { onRequest } = require("firebase-functions/v2/https");
 const { onMessagePublished } = require("firebase-functions/v2/pubsub");
+const { onTaskDispatched } = require("firebase-functions/v2/tasks");
 const { defineSecret, defineString } = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 
@@ -14,6 +15,10 @@ if (!getApps().length) initializeApp({ projectId: process.env.GCLOUD_PROJECT || 
 const entitlements = require("./billing/entitlements");
 const razorpay = require("./billing/razorpay");
 const play = require("./billing/play");
+const catalog = require("./content/catalog");
+const jobs = require("./content/jobs");
+const practice = require("./content/practice");
+const contentStore = require("./content/store");
 
 const REGION = "asia-south1";
 // Play Console > Monetization setup > Real-time developer notifications publishes to this topic.
@@ -27,6 +32,8 @@ const razorpayPlanId = defineString("RAZORPAY_PLAN_ID", {
   description: "Razorpay plan id (plan_...) for the ₹75 monthly OrbitLearn Pro plan."
 });
 const resendApiKey = defineSecret("RESEND_API_KEY");
+// Used only by the admin-started generation worker; students never trigger a Claude call.
+const anthropicApiKey = defineSecret("ANTHROPIC_API_KEY");
 const appUrl = defineString("ORBITLEARN_APP_URL", {
   default: "https://orbitlearn.in"
 });
@@ -64,9 +71,9 @@ function routePath(req) {
 // it needs; web checkout routes require a real web origin.
 const ANDROID_ROUTES = new Set(["/entitlement", "/trial", "/trial/waitlist-bonus", "/play/verify"]);
 
-function applyCors(req, res) {
+function applyCors(req, res, androidAllowed = path => ANDROID_ROUTES.has(path)) {
   const origin = req.get("origin");
-  const allowedAndroid = origin === "null" && (ANDROID_ROUTES.has(routePath(req)) || req.method === "OPTIONS");
+  const allowedAndroid = origin === "null" && (androidAllowed(routePath(req)) || req.method === "OPTIONS");
   if (origin && !allowedOrigins().has(origin) && !allowedAndroid) {
     res.status(403).json({ error: "This app origin is not allowed." });
     return false;
@@ -293,3 +300,151 @@ exports.orbitSendVerificationEmail = onRequest({
     return res.status(status).json({ error: error.message || "Could not send verification email.", fallback: status >= 500 });
   }
 });
+
+// ---------- Textbook question banks ----------
+//
+// Generate once, serve many. An admin uploads a chapter's NCERT PDF and starts one generation job;
+// that is the only time Claude is called. Students then read the published questions for free.
+//
+// Students (signed in):
+//   GET  /chapters                       Class 10 chapters, with what's published
+//   GET  /banks/:chapterId               Set 1: the chapter's textbook exercise questions (free)
+//   POST /practice-sets {chapterId}      Pro: the next 15 unseen questions from the chapter's pool
+//   GET  /practice-sets?chapterId=...    Pro: the student's earlier sets, to practise again
+// Admins (custom claim admin: true, set with scripts/set-admin.js):
+//   GET  /admin/me                                   confirms admin access
+//   POST /admin/textbooks/:chapterId                 upload the chapter PDF {data: base64}
+//   GET  /admin/textbooks/:chapterId                 {uploaded, url} (short-lived link for the review view)
+//   POST /admin/jobs {chapterId, poolSize?}          start generation
+//   GET  /admin/jobs[?chapterId=]                    list jobs
+//   GET  /admin/jobs/:jobId                          job with all draft questions and Set 1 differences
+//   POST /admin/jobs/:jobId/questions                add a missed exercise question
+//   POST /admin/jobs/:jobId/questions/:qid           save an edited question
+//   POST /admin/jobs/:jobId/questions/:qid/delete    remove a question
+//   POST /admin/jobs/:jobId/mismatches/accept {key, accepted}  mark a Set 1 difference as checked
+//   POST /admin/jobs/:jobId/publish                  publish (blocked while Set 1 differs from the PDF)
+//   POST /admin/jobs/:jobId/retry                    resume a failed job from the failed part
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+function contentAndroidRoute(path) {
+  return path === "/chapters" || path.startsWith("/banks/") || path === "/practice-sets";
+}
+
+function requireAdmin(user) {
+  if (user.admin !== true) {
+    const error = new Error("Admins only.");
+    error.status = 403;
+    throw error;
+  }
+}
+
+async function requirePro(user) {
+  const entitlement = await entitlements.getEntitlement(user.uid);
+  if (!entitlement.active) {
+    const error = new Error("Pro practice sets need OrbitLearn Pro.");
+    error.status = 403;
+    error.code = "pro_required";
+    throw error;
+  }
+}
+
+async function routeContent(req, user) {
+  const path = routePath(req);
+  const method = req.method;
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const query = new URL(req.url, "https://functions.invalid").searchParams;
+  let match;
+
+  if (method === "GET" && path === "/chapters") return { chapters: await practice.chapterList() };
+  if (method === "GET" && (match = path.match(/^\/banks\/([a-z0-9-]+)$/))) return practice.getBank(match[1]);
+  if (path === "/practice-sets") {
+    await requirePro(user);
+    if (method === "POST") return practice.drawSet(user.uid, String(body.chapterId || ""));
+    if (method === "GET") return practice.listSets(user.uid, String(query.get("chapterId") || ""));
+  }
+
+  if (!path.startsWith("/admin/")) return null;
+  requireAdmin(user);
+  if (method === "GET" && path === "/admin/me") return { admin: true, uid: user.uid };
+
+  if ((match = path.match(/^\/admin\/textbooks\/([a-z0-9-]+)$/))) {
+    const chapter = catalog.requireChapter(match[1]);
+    if (method === "GET") {
+      const uploaded = await contentStore.storage().exists(chapter.storagePath);
+      let url = null;
+      if (uploaded) url = await contentStore.storage().signedUrl(chapter.storagePath).catch(() => null);
+      return { chapterId: chapter.id, uploaded, url };
+    }
+    if (method === "POST") {
+      const buffer = Buffer.from(String(body.data || ""), "base64");
+      if (!buffer.length || buffer.length > MAX_UPLOAD_BYTES) throw Object.assign(new Error("Send a PDF up to 20 MB (use scripts/upload-textbooks.js for larger files)."), { status: 400 });
+      if (!contentStore.isPdf(buffer)) throw Object.assign(new Error("That file isn't a PDF."), { status: 400 });
+      await contentStore.storage().save(chapter.storagePath, buffer);
+      return { chapterId: chapter.id, uploaded: true, bytes: buffer.length };
+    }
+  }
+
+  if (path === "/admin/jobs") {
+    if (method === "GET") return { jobs: await jobs.listJobs(query.get("chapterId") || "") };
+    if (method === "POST") return jobs.startJob(user, String(body.chapterId || ""), { poolSize: body.poolSize });
+  }
+  if ((match = path.match(/^\/admin\/jobs\/([A-Za-z0-9-]+)(\/.*)?$/))) {
+    const jobId = match[1];
+    const rest = match[2] || "";
+    if (method === "GET" && !rest) return jobs.getJob(jobId);
+    if (method === "POST") {
+      if (rest === "/questions") return jobs.addExerciseQuestion(jobId, body);
+      let q;
+      if ((q = rest.match(/^\/questions\/([A-Za-z0-9-]+)$/))) return jobs.saveQuestion(jobId, q[1], body);
+      if ((q = rest.match(/^\/questions\/([A-Za-z0-9-]+)\/delete$/))) {
+        await jobs.deleteQuestion(jobId, q[1]);
+        return { deleted: true };
+      }
+      if (rest === "/mismatches/accept") {
+        await jobs.acceptMismatch(jobId, String(body.key || ""), body.accepted !== false);
+        return jobs.getJob(jobId);
+      }
+      if (rest === "/publish") return jobs.publish(user, jobId);
+      if (rest === "/retry") {
+        await jobs.retry(jobId);
+        return jobs.getJob(jobId);
+      }
+    }
+  }
+  return null;
+}
+
+exports.orbitContent = onRequest({
+  region: REGION,
+  maxInstances: 10,
+  memory: "512MiB",
+  timeoutSeconds: 120
+}, async (req, res) => {
+  try {
+    if (!applyCors(req, res, contentAndroidRoute)) return;
+    const user = await requireUser(req);
+    const result = await routeContent(req, user);
+    if (result === null) return res.status(404).json({ error: "Content endpoint not found." });
+    return res.status(200).json(result);
+  } catch (error) {
+    const status = error.status || 500;
+    if (status >= 500) logger.error("OrbitLearn content request failed", { reason: error.message });
+    return res.status(status).json({
+      error: status >= 500 ? "Something went wrong. Try again shortly." : error.message,
+      ...(error.code ? { code: error.code } : {})
+    });
+  }
+});
+
+// Runs one part of a generation job per task (see content/jobs.js). Only admins start jobs.
+exports.orbitContentWorker = onTaskDispatched({
+  region: REGION,
+  secrets: [anthropicApiKey],
+  timeoutSeconds: 1800,
+  memory: "1GiB",
+  retryConfig: { maxAttempts: jobs.MAX_ATTEMPTS, minBackoffSeconds: 60 },
+  rateLimits: { maxConcurrentDispatches: 3 }
+}, async req => {
+  await jobs.runTask(req.data || {}, { apiKey: anthropicApiKey.value(), retryCount: req.retryCount || 0 });
+});
+

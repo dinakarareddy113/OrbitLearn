@@ -1,4 +1,4 @@
-const CACHE = 'orbitlearn-v13-play-billing';
+const CACHE = 'orbitlearn-v14-question-banks';
 const ASSETS = [
   './', 'index.html', 'styles.css', 'config.js', 'approved-sources.js', 'cloud-service.v2.js', 'premium-content.js',
   'data.js', 'past-papers.js', 'app.js', 'math-blackboard.js', 'manifest.webmanifest', 'icon.svg', 'sidebar-bg.png'

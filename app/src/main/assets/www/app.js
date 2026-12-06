@@ -1687,7 +1687,8 @@
       ['Social Science', '◎', '#e78a24', '#fff1d8'], ['Chemistry', '⌬', '#d45783', '#fdeaf1']
     ],
     '10': [
-      ['Mathematics', 'π', '#6658f6', '#eeecff'], ['Science', '⚗', '#21a579', '#e4f8f1'], ['Chemistry', '⌬', '#d45783', '#fdeaf1']
+      ['Mathematics', 'π', '#6658f6', '#eeecff'], ['Science', '⚗', '#21a579', '#e4f8f1'],
+      ['Social Science', '◎', '#e78a24', '#fff1d8'], ['Chemistry', '⌬', '#d45783', '#fdeaf1']
     ]
   };
   const UNIVERSAL_SUBJECTS = [
@@ -1834,7 +1835,10 @@
     activeTopic: savedProfile?.topic || null,
     chapterRequests: getInitialChapterRequests(),
     reviewRequest: null,
-    role: (pageParams.get('role') || '').toLowerCase() === 'admin' ? 'admin' : (savedProfile?.role || 'student'),
+    // Admin access comes from the server's admin claim (syncAdminRole); test hosts can preview with ?role=admin.
+    role: isTestEnvironment && (pageParams.get('role') || '').toLowerCase() === 'admin' ? 'admin' : 'student',
+    contentSet: null,
+    writtenReveal: {},
     progress: loadProgress(),
     practiceSessions: loadPracticeSessions(),
     activePaperId: null,
@@ -1843,6 +1847,595 @@
   };
   applyGlobalQuestionUpdates();
   let deferredInstallPrompt = null;
+
+  // ---------- Textbook question banks (functions/content, served by orbitContent) ----------
+  // Class 10 Mathematics, Science and Social Science come from the server catalog:
+  //   Set 1 (free, unlimited): the chapter's textbook exercise questions, checked against the PDF.
+  //   Pro sets: 15 new questions at a time from the chapter's pre-generated pool, until it runs out.
+  // An admin generated all of it once; nothing a student does here calls an AI model.
+  const CONTENT_SUBJECTS = new Set(['Mathematics', 'Science', 'Social Science']);
+  const CONTENT_CHAPTERS_CACHE = 'orbitContentChapters';
+  const QUESTION_TYPE_LABELS = {
+    mcq: 'MCQ · 1 mark',
+    assertion_reason: 'Assertion–Reason · 1 mark',
+    very_short: 'Very short answer · 2 marks',
+    short: 'Short answer · 3 marks',
+    long: 'Long answer · 5 marks',
+    case_based: 'Case-based · 4 marks'
+  };
+  const contentState = { chapters: null, pending: null, banks: new Map(), modalTimer: null, admin: null };
+
+  function contentAvailable() {
+    return Boolean(cloud?.enabled && cloud.content && window.ORBIT_CONFIG?.contentBase && cloud.isAuthenticated?.());
+  }
+
+  function usesContentCatalog(grade = state.profile?.grade, subject = state.subject) {
+    return String(grade) === '10' && CONTENT_SUBJECTS.has(normalizeSubject(subject)) && contentAvailable();
+  }
+
+  async function loadContentChapters(force = false) {
+    if (contentState.chapters && !force) return contentState.chapters;
+    if (contentState.pending && !force) return contentState.pending;
+    contentState.pending = cloud.content.chapters()
+      .then(result => {
+        contentState.chapters = Array.isArray(result?.chapters) ? result.chapters : [];
+        try { localStorage.setItem(CONTENT_CHAPTERS_CACHE, JSON.stringify(contentState.chapters)); } catch (_) {}
+        return contentState.chapters;
+      })
+      .catch(() => {
+        try {
+          const cached = JSON.parse(localStorage.getItem(CONTENT_CHAPTERS_CACHE) || 'null');
+          if (Array.isArray(cached) && cached.length) return (contentState.chapters = cached);
+        } catch (_) {}
+        return null;
+      })
+      .finally(() => { contentState.pending = null; });
+    return contentState.pending;
+  }
+
+  function contentChapter(chapterId) {
+    return (contentState.chapters || []).find(chapter => chapter.id === chapterId) || null;
+  }
+
+  function contentChapterTitle(chapter) {
+    return `Chapter ${chapter.number} – ${chapter.name}`;
+  }
+
+  /** Renders the chapter list from the server catalog. Returns false to fall back to the built-in list. */
+  async function renderContentChapterList() {
+    if (!usesContentCatalog()) return false;
+    const subject = normalizeSubject(state.subject);
+    const grid = $('#chapterListGrid');
+    if (!contentState.chapters) grid.innerHTML = '<p class="content-loading">Loading chapters…</p>';
+    const chapters = await loadContentChapters();
+    if (!chapters || normalizeSubject(state.subject) !== subject) return Boolean(chapters);
+    const list = chapters.filter(chapter => chapter.subject === subject);
+    if (!list.length) return false;
+    $('#subjectHeroCard')?.classList.add('hidden');
+    const isAdmin = state.role === 'admin';
+    const multiBook = new Set(list.map(chapter => chapter.book)).size > 1;
+    let lastBook = '';
+    grid.innerHTML = list.map(chapter => {
+      const heading = multiBook && chapter.book !== lastBook ? `<h4 class="content-book-heading">${escapeHtml(chapter.bookTitle)}</h4>` : '';
+      lastBook = chapter.book;
+      const proLabel = chapter.proSetCount ? `⚡ Pro sets · ${chapter.proQuestionCount} Qs` : '';
+      return `${heading}<article class="chapter-card content-chapter ${chapter.published ? 'available' : 'empty-tile'}" data-content-chapter="${escapeHtml(chapter.id)}">
+        <div class="chapter-card-content">
+          <small>${escapeHtml(multiBook ? chapter.bookTitle.split(' – ')[0] : subject)}</small>
+          <h3>${escapeHtml(contentChapterTitle(chapter))}</h3>
+          <div class="chapter-card-tags">
+            ${chapter.published
+              ? `<button type="button" class="status-badge ready" data-content-action="set1">▶ Textbook exercises · ${chapter.exerciseCount} Qs</button>`
+              : '<span class="status-badge coming-soon">Coming soon</span>'}
+            ${proLabel ? `<button type="button" class="pro-mode-trigger" data-content-action="pro">${escapeHtml(proLabel)}</button>` : ''}
+            ${isAdmin ? '<button type="button" class="admin-build-trigger" data-content-action="build">🛠 Build</button>' : ''}
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+    grid.querySelectorAll('.content-chapter').forEach(card => card.addEventListener('click', event => {
+      const chapterId = card.dataset.contentChapter;
+      const action = event.target.closest('[data-content-action]')?.dataset.contentAction || 'set1';
+      const chapter = contentChapter(chapterId);
+      if (!chapter) return;
+      if (action === 'build') return openContentBuilder(chapterId);
+      if (action === 'pro') return openContentProSets(chapterId);
+      if (!chapter.published) {
+        toast(isAdmin ? 'Not published yet: use 🛠 Build to generate this chapter.' : 'This chapter’s questions are coming soon.');
+        return;
+      }
+      openContentSet1(chapterId);
+    }));
+    return true;
+  }
+
+  function prepareContentQuestion(q, chapter) {
+    const table = Array.isArray(q.table) ? q.table[0] : q.table;
+    return {
+      ...q,
+      grade: '10',
+      subject: chapter.subject,
+      topic: contentChapterTitle(chapter),
+      table: table && Array.isArray(table.headers) ? table : undefined,
+      diagramCaption: q.figureNote || ''
+    };
+  }
+
+  async function fetchContentBank(chapterId) {
+    const chapter = contentChapter(chapterId);
+    const cached = contentState.banks.get(chapterId);
+    if (cached && cached.version === chapter?.version) return cached;
+    const bank = await cloud.content.bank(chapterId);
+    contentState.banks.set(chapterId, bank);
+    return bank;
+  }
+
+  async function openContentSet1(chapterId) {
+    const chapter = contentChapter(chapterId);
+    if (!chapter) return;
+    try {
+      const bank = await fetchContentBank(chapterId);
+      startContentQuiz({ chapter, kind: 'textbook', questions: bank.questions });
+    } catch (error) {
+      toast(error.message || 'Could not open this chapter.');
+    }
+  }
+
+  function startContentQuiz({ chapter, kind, questions, setNumber = null, resume = false }) {
+    if (!questions?.length) {
+      toast('No questions in this set yet.');
+      return;
+    }
+    if (state.view === 'practice') persistPracticeSession();
+    window.OrbitAudioExplainer?.stop?.();
+    state.mode = 'practice';
+    state.practiceMode = kind === 'pro' ? 'important' : 'textbook';
+    state.subject = chapter.subject;
+    state.activeTopic = kind === 'pro' ? `${contentChapterTitle(chapter)} · Pro set ${setNumber}` : contentChapterTitle(chapter);
+    state.contentSet = { chapterId: chapter.id, kind, setNumber };
+    if (state.profile) { state.profile.subject = chapter.subject; state.profile.topic = state.activeTopic; saveProfile(); }
+    state.quizKey = progressKey();
+    const savedSession = state.practiceSessions[state.quizKey];
+    const sameSet = resume && savedSession?.content?.chapterId === chapter.id && savedSession.content.kind === kind
+      && savedSession.content.setNumber === setNumber;
+    if (!sameSet) {
+      delete state.practiceSessions[state.quizKey];
+      savePracticeSessions();
+    }
+    state.quiz = questions.map(q => prepareContentQuestion(q, chapter));
+    state.writtenReveal = {};
+    setQuizHeading();
+    showView('practice');
+    $('#resultPanel').classList.add('hidden');
+    $('#emptyPractice').classList.add('hidden');
+    $('#quizStage').classList.remove('hidden');
+    const savedAnswers = subjectProgress().answers || {};
+    state.index = sameSet ? Math.min(Math.max(Number(savedSession.index) || 0, 0), state.quiz.length - 1) : 0;
+    state.drafts = sameSet && savedSession.drafts ? { ...savedSession.drafts } : {};
+    state.selected = null; state.checked = false;
+    state.answers = state.quiz.map(question => savedAnswers[String(question.id)] || undefined);
+    state.score = state.answers.filter(answer => answer?.correct).length * 20;
+    state.seconds = sameSet ? Math.max(Number(savedSession.seconds) || 0, 0) : 0;
+    $('#liveScore').textContent = state.score;
+    renderQuestion();
+    startTimer();
+  }
+
+  /** Reopens the content set a saved session belongs to (after a reload). */
+  async function resumeContentSession(content) {
+    const chapters = await loadContentChapters();
+    const chapter = chapters && contentChapter(content.chapterId);
+    if (!chapter) return false;
+    try {
+      if (content.kind === 'pro') {
+        if (!hasProAccess()) return false;
+        const history = await cloud.content.listSets(chapter.id);
+        const set = history.sets.find(item => item.number === content.setNumber);
+        if (!set) return false;
+        startContentQuiz({ chapter, kind: 'pro', questions: set.questions, setNumber: set.number, resume: true });
+      } else {
+        const bank = await fetchContentBank(chapter.id);
+        startContentQuiz({ chapter, kind: 'textbook', questions: bank.questions, resume: true });
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // ----- Pro sets -----
+
+  function contentModal() {
+    return $('#contentModal');
+  }
+
+  function openContentModal(html) {
+    const modal = contentModal();
+    $('#contentModalBody', modal).innerHTML = html;
+    modal.classList.remove('hidden');
+    modal.setAttribute('aria-hidden', 'false');
+    return modal;
+  }
+
+  function closeContentModal() {
+    const modal = contentModal();
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.setAttribute('aria-hidden', 'true');
+    clearInterval(contentState.modalTimer);
+    contentState.modalTimer = null;
+    contentState.admin = null;
+  }
+
+  async function openContentProSets(chapterId) {
+    const chapter = contentChapter(chapterId);
+    if (!chapter) return;
+    if (!hasProAccess()) {
+      openPro({ reason: 'pro_sets' });
+      return;
+    }
+    openContentModal('<p class="content-loading">Loading your sets…</p>');
+    try {
+      renderProSetsModal(chapter, await cloud.content.listSets(chapterId));
+    } catch (error) {
+      if (error.code === 'pro_required') {
+        closeContentModal();
+        openPro({ reason: 'pro_sets' });
+        return;
+      }
+      openContentModal(`<p class="content-error">${escapeHtml(error.message)}</p>`);
+    }
+  }
+
+  function renderProSetsModal(chapter, history) {
+    const sets = history.sets || [];
+    const totalSets = Math.ceil((history.poolSize || 0) / 15);
+    const modal = openContentModal(`
+      <p class="content-kicker">⚡ ORBITLEARN PRO · BOARD PRACTICE</p>
+      <h3>${escapeHtml(contentChapterTitle(chapter))}</h3>
+      <p class="content-sub">${history.poolSize} board-pattern questions in ${totalSets} sets of 15, from the whole chapter. Each set brings new questions until you’ve seen them all.</p>
+      ${history.complete
+        ? '<p class="content-done">🎉 You’ve completed every set for this chapter. Practise any set again below.</p>'
+        : `<button type="button" class="primary-btn content-new-set" data-pro-action="new">Start set ${sets.length + 1} · 15 new questions</button>
+           <p class="content-sub small">${history.remaining} questions left after your earlier sets.</p>`}
+      ${sets.length ? `<div class="content-set-list">${sets.map(set => `
+        <button type="button" class="content-set-item" data-pro-action="open" data-set="${set.number}">
+          <strong>Set ${set.number}</strong><span>${set.questions.length} questions · practise again</span>
+        </button>`).join('')}</div>` : ''}
+    `);
+    modal.querySelectorAll('[data-pro-action]').forEach(button => button.addEventListener('click', async () => {
+      if (button.dataset.proAction === 'open') {
+        const set = sets.find(item => item.number === Number(button.dataset.set));
+        closeContentModal();
+        startContentQuiz({ chapter, kind: 'pro', questions: set.questions, setNumber: set.number });
+        return;
+      }
+      button.disabled = true;
+      try {
+        const drawn = await cloud.content.drawSet(chapter.id);
+        if (!drawn.set) {
+          renderProSetsModal(chapter, await cloud.content.listSets(chapter.id));
+          return;
+        }
+        closeContentModal();
+        startContentQuiz({ chapter, kind: 'pro', questions: drawn.set.questions, setNumber: drawn.set.number });
+        if (drawn.complete) toast('That’s the last set for this chapter: you’ll have seen every question.');
+      } catch (error) {
+        button.disabled = false;
+        toast(error.message);
+      }
+    }));
+  }
+
+  // ----- written answers (non-MCQ questions) -----
+
+  function isWrittenQuestion(q) {
+    return !Array.isArray(q?.options) || q.options.length < 2;
+  }
+
+  function solutionStepsOf(q) {
+    if (Array.isArray(q?.solutionSteps) && q.solutionSteps.length) {
+      return [...q.solutionSteps, ...(q.finalAnswer ? [`Answer: ${q.finalAnswer}`] : [])];
+    }
+    return splitExplanationIntoSteps(q?.explanation || '');
+  }
+
+  function solutionStepsHtml(steps) {
+    return `<div class="fb-clean-steps">${steps.map((step, idx) => `<div class="fb-clean-step"><strong class="fb-step-num">${/^Answer:/.test(step) ? '✓' : `Step ${idx + 1}:`}</strong> <span class="fb-clean-step-text">${formatInlineExponentsHtml(escapeHtml(step))}</span></div>`).join('')}</div>`;
+  }
+
+  function renderWrittenQuestion(q, previous) {
+    const container = $('#options');
+    if (previous) {
+      container.innerHTML = '';
+      showAnswerFeedback(q, previous);
+      return;
+    }
+    const steps = solutionStepsOf(q);
+    const shown = Math.min(state.writtenReveal?.[state.index] || 0, steps.length);
+    container.innerHTML = !shown
+      ? `<div class="written-answer-card">
+          <p class="written-hint">✍️ Write your answer in your notebook, then compare it with the solution step by step.</p>
+          <button type="button" class="primary-btn written-btn" data-written="reveal">Show solution</button>
+        </div>`
+      : `<div class="written-answer-card revealed">
+          ${solutionStepsHtml(steps.slice(0, shown))}
+          ${shown < steps.length
+            ? `<div class="written-actions"><button type="button" class="primary-btn written-btn" data-written="next">Next step (${shown}/${steps.length})</button><button type="button" class="ghost-btn written-btn" data-written="all">Show all</button></div>`
+            : `<p class="written-hint">How did your answer compare?</p>
+               <div class="written-actions"><button type="button" class="written-btn written-got" data-written="got">✓ I got it right</button><button type="button" class="written-btn written-miss" data-written="miss">↻ Need more practice</button></div>`}
+        </div>`;
+    container.querySelectorAll('[data-written]').forEach(button => button.addEventListener('click', () => {
+      const action = button.dataset.written;
+      state.writtenReveal = state.writtenReveal || {};
+      if (action === 'reveal' || action === 'next') state.writtenReveal[state.index] = shown + 1;
+      else if (action === 'all') state.writtenReveal[state.index] = steps.length;
+      else return markWrittenAnswer(action === 'got');
+      renderWrittenQuestion(q, null);
+    }));
+    updateQuizButton();
+  }
+
+  function markWrittenAnswer(correct) {
+    if (state.checked) return;
+    const q = state.quiz[state.index];
+    const answer = { selected: 'written', correct, selfMarked: true };
+    state.checked = true;
+    delete state.drafts[String(state.index)];
+    state.answers[state.index] = answer;
+    subjectProgress().answers[String(q.id)] = answer;
+    recordSubjectActivity();
+    state.score = state.answers.filter(item => item?.correct).length * 20;
+    $('#liveScore').textContent = state.score;
+    recalculateProgressTotals();
+    saveProgress();
+    persistPracticeSession();
+    renderQuestion();
+  }
+
+  // ----- admin: build, verify against the PDF, review, publish -----
+
+  async function openContentBuilder(chapterId) {
+    const chapter = contentChapter(chapterId);
+    if (!chapter || state.role !== 'admin') return;
+    contentState.admin = { chapter, job: null, textbook: null, editing: null, adding: null, busy: false };
+    openContentModal('<p class="content-loading">Loading…</p>');
+    await refreshContentBuilder();
+  }
+
+  async function refreshContentBuilder() {
+    const admin = contentState.admin;
+    if (!admin) return;
+    try {
+      const [textbook, list] = await Promise.all([
+        cloud.content.admin.textbook(admin.chapter.id),
+        cloud.content.admin.jobs(admin.chapter.id)
+      ]);
+      if (contentState.admin !== admin) return;
+      admin.textbook = textbook;
+      const latest = list.jobs?.[0];
+      admin.job = latest ? await cloud.content.admin.job(latest.id) : null;
+    } catch (error) {
+      if (contentState.admin !== admin) return;
+      admin.error = error.message;
+    }
+    if (contentState.admin !== admin) return;
+    renderContentBuilder();
+    clearInterval(contentState.modalTimer);
+    if (admin.job && ['queued', 'generating'].includes(admin.job.status)) {
+      contentState.modalTimer = setInterval(refreshContentBuilder, 10000);
+    }
+  }
+
+  const MISMATCH_LABELS = {
+    missing: 'Missing from Set 1',
+    extra: 'Not in the textbook exercises',
+    order: 'Out of textbook order',
+    wording: 'Wording differs from the textbook',
+    duplicate: 'Duplicate question number'
+  };
+
+  function adminQuestionHtml(q, job) {
+    const admin = contentState.admin;
+    const editable = job.status === 'awaiting_review';
+    if (admin.editing === q.id) return adminEditFormHtml(q);
+    const flags = [...(q.warnings || []), ...(q.checkNote ? [`Answer check: ${q.checkNote}`] : [])];
+    return `<div class="admin-q ${flags.length ? 'flagged' : ''}" id="adminQ-${escapeHtml(q.id)}">
+      <div class="admin-q-head"><strong>${escapeHtml(q.exerciseRef || QUESTION_TYPE_LABELS[q.type] || q.type || '')}</strong>
+        ${editable ? `<span><button type="button" class="link-btn" data-admin="edit" data-q="${escapeHtml(q.id)}">Edit</button>
+        <button type="button" class="link-btn danger" data-admin="delete" data-q="${escapeHtml(q.id)}">Delete</button></span>` : ''}</div>
+      <p class="admin-q-text">${escapeHtml(q.question)}</p>
+      ${q.options?.length ? `<ol class="admin-q-options" type="A">${q.options.map((o, i) => `<li class="${letters[i] === q.correct ? 'correct' : ''}">${escapeHtml(o)}</li>`).join('')}</ol>` : ''}
+      <details><summary>Solution (${(q.solutionSteps || []).length} steps)</summary>${solutionStepsHtml(solutionStepsOf(q))}</details>
+      ${flags.map(flag => `<p class="admin-flag">⚠ ${escapeHtml(flag)}</p>`).join('')}
+    </div>`;
+  }
+
+  function adminEditFormHtml(q) {
+    const choice = Array.isArray(q.options) && q.options.length > 0;
+    return `<form class="admin-q editing" data-admin-form="${escapeHtml(q.id || 'new')}">
+      ${q.id ? '' : `<div class="admin-form-row"><label>Exercise <input name="exerciseHeading" value="${escapeHtml(q.exerciseHeading || '')}" required></label>
+        <label>Question no. <input name="exerciseNumber" value="${escapeHtml(q.exerciseNumber || '')}" required></label></div>`}
+      <label>Question (exactly as printed)<textarea name="question" rows="4" required>${escapeHtml(q.question || '')}</textarea></label>
+      ${choice ? `<div class="admin-form-row">${q.options.map((o, i) => `<label>${letters[i]}<input name="option${i}" value="${escapeHtml(o)}"></label>`).join('')}</div>
+        <label>Correct option <select name="correct">${letters.slice(0, q.options.length).map(l => `<option ${l === q.correct ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
+      <label>Solution steps (one per line)<textarea name="solutionSteps" rows="6">${escapeHtml((q.solutionSteps || []).join('\n'))}</textarea></label>
+      <label>Final answer <input name="finalAnswer" value="${escapeHtml(q.finalAnswer || '')}"></label>
+      <div class="admin-form-actions"><button type="submit" class="primary-btn compact">Save</button><button type="button" class="ghost-btn compact" data-admin="cancel">Cancel</button></div>
+    </form>`;
+  }
+
+  function renderContentBuilder() {
+    const admin = contentState.admin;
+    if (!admin) return;
+    const { chapter, job, textbook } = admin;
+    const verification = job?.verification;
+    const running = job && ['queued', 'generating'].includes(job.status);
+    const reviewing = job?.status === 'awaiting_review';
+    const flaggedPool = (job?.poolQuestions || []).filter(q => q.checkNote || q.warnings?.length);
+    const html = `
+      <p class="content-kicker">🛠 ADMIN · BUILD CHAPTER</p>
+      <h3>${escapeHtml(chapter.subject)} · ${escapeHtml(contentChapterTitle(chapter))}</h3>
+      ${admin.error ? `<p class="content-error">${escapeHtml(admin.error)}</p>` : ''}
+      <section class="admin-step">
+        <h4>1 · Textbook PDF</h4>
+        ${textbook?.uploaded
+          ? `<p>✓ Uploaded${textbook.url ? ` · <a href="${escapeHtml(textbook.url)}" target="_blank" rel="noopener">Open PDF</a>` : ''}</p>`
+          : '<p>Not uploaded yet.</p>'}
+        <div class="admin-form-row"><input type="file" accept="application/pdf" id="contentPdfInput"><button type="button" class="ghost-btn compact" data-admin="upload">${textbook?.uploaded ? 'Replace PDF' : 'Upload PDF'}</button></div>
+      </section>
+      <section class="admin-step">
+        <h4>2 · Generate</h4>
+        ${job ? `<p class="admin-status status-${escapeHtml(job.status)}"><strong>${escapeHtml(job.status.replace(/_/g, ' '))}</strong> · ${escapeHtml(job.error || job.progress || '')}</p>
+          <p class="content-sub small">Set 1: ${job.counts?.exercise || 0} questions · Pro pool: ${job.counts?.pool || 0} · Claude cost for this build: about $${Number(job.usage?.estimatedUsd || 0).toFixed(2)}</p>` : '<p class="content-sub">Generates Set 1 from the exercises and the Pro pool from the whole chapter, once. Students never trigger generation.</p>'}
+        <div class="admin-form-row">
+          ${running ? '<button type="button" class="ghost-btn compact" data-admin="refresh">Refresh</button>' : ''}
+          ${job?.status === 'failed' ? '<button type="button" class="primary-btn compact" data-admin="retry">Retry from the failed part</button>' : ''}
+          ${!running && textbook?.uploaded ? `<label class="inline">Pro pool size <input type="number" id="contentPoolSize" min="15" max="300" step="15" value="150"></label><button type="button" class="${job ? 'ghost-btn' : 'primary-btn'} compact" data-admin="generate">${job ? 'Generate again' : 'Generate'}</button>` : ''}
+        </div>
+      </section>
+      ${reviewing || job?.status === 'published' ? `
+      <section class="admin-step">
+        <h4>3 · Check Set 1 against the textbook</h4>
+        ${verification?.blocking
+          ? `<p class="content-error">Set 1 differs from the PDF in ${verification.blocking} place${verification.blocking === 1 ? '' : 's'}. Fix each one, or accept it after checking the PDF yourself.</p>`
+          : '<p class="content-done">✓ Set 1 matches the textbook exercises: every question and sub-part, in order.</p>'}
+        ${(verification?.mismatches || []).map(m => `<div class="admin-mismatch ${m.accepted ? 'accepted' : ''}">
+          <strong>${escapeHtml(MISMATCH_LABELS[m.kind] || m.kind)} · ${escapeHtml(m.exercise)} Q${escapeHtml(m.ref)}</strong>
+          ${m.expected ? `<p><em>Textbook:</em> ${escapeHtml(m.expected)}</p>` : ''}
+          ${m.found ? `<p><em>Set 1:</em> ${escapeHtml(m.found)}</p>` : ''}
+          ${reviewing ? `<div class="admin-form-row">
+            ${m.kind === 'missing' ? `<button type="button" class="link-btn" data-admin="add" data-heading="${escapeHtml(m.exercise)}" data-ref="${escapeHtml(m.ref)}" data-text="${escapeHtml(m.expected)}">Add this question</button>` : ''}
+            ${m.questionId ? `<button type="button" class="link-btn" data-admin="edit" data-q="${escapeHtml(m.questionId)}">Edit question</button>` : ''}
+            <button type="button" class="link-btn" data-admin="${m.accepted ? 'unaccept' : 'accept'}" data-key="${escapeHtml(m.key)}">${m.accepted ? 'Undo accept' : 'Accept: I checked the PDF'}</button>
+          </div>` : ''}
+        </div>`).join('')}
+        ${admin.adding ? adminEditFormHtml(admin.adding) : ''}
+      </section>
+      <section class="admin-step">
+        <h4>4 · Review</h4>
+        <details open><summary>Set 1 · textbook exercises (${job.exerciseQuestions.length})</summary>${job.exerciseQuestions.map(q => adminQuestionHtml(q, job)).join('')}</details>
+        <details><summary>Pro pool (${job.poolQuestions.length}) · ${flaggedPool.length} flagged by the answer check</summary>${[...flaggedPool, ...job.poolQuestions.filter(q => !flaggedPool.includes(q))].map(q => adminQuestionHtml(q, job)).join('')}</details>
+      </section>
+      <section class="admin-step">
+        <h4>5 · Publish</h4>
+        ${job.status === 'published'
+          ? '<p class="content-done">✓ Published. Students see Set 1 free and Pro students draw sets from the pool.</p>'
+          : `<button type="button" class="primary-btn" data-admin="publish" ${verification?.blocking ? 'disabled' : ''}>Publish to students</button>
+             ${verification?.blocking ? '<p class="content-sub small">Publishing unlocks once Set 1 matches the textbook.</p>' : ''}`}
+      </section>` : ''}
+    `;
+    const modal = openContentModal(html);
+    modal.querySelectorAll('[data-admin]').forEach(button => button.addEventListener('click', () => handleAdminAction(button)));
+    modal.querySelectorAll('[data-admin-form]').forEach(form => form.addEventListener('submit', event => {
+      event.preventDefault();
+      saveAdminForm(form);
+    }));
+  }
+
+  function findAdminQuestion(questionId) {
+    const job = contentState.admin?.job;
+    return [...(job?.exerciseQuestions || []), ...(job?.poolQuestions || [])].find(q => q.id === questionId);
+  }
+
+  async function adminRun(task, success) {
+    const admin = contentState.admin;
+    if (!admin || admin.busy) return;
+    admin.busy = true;
+    admin.error = '';
+    try {
+      await task();
+      if (success) toast(success);
+    } catch (error) {
+      admin.error = error.message;
+    } finally {
+      admin.busy = false;
+    }
+    await refreshContentBuilder();
+  }
+
+  function handleAdminAction(button) {
+    const admin = contentState.admin;
+    const job = admin?.job;
+    const action = button.dataset.admin;
+    if (action === 'edit') {
+      admin.editing = button.dataset.q;
+      admin.adding = null;
+      renderContentBuilder();
+      document.querySelector(`[data-admin-form="${CSS.escape(button.dataset.q)}"]`)?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (action === 'cancel') {
+      admin.editing = null;
+      admin.adding = null;
+      renderContentBuilder();
+      return;
+    }
+    if (action === 'add') {
+      admin.adding = { exerciseHeading: button.dataset.heading, exerciseNumber: button.dataset.ref, question: button.dataset.text, solutionSteps: [] };
+      admin.editing = null;
+      renderContentBuilder();
+      return;
+    }
+    if (action === 'refresh') return refreshContentBuilder();
+    if (action === 'upload') {
+      const file = $('#contentPdfInput')?.files?.[0];
+      return adminRun(() => cloud.content.admin.uploadTextbook(admin.chapter.id, file), 'Textbook PDF uploaded.');
+    }
+    if (action === 'generate') {
+      const poolSize = Number($('#contentPoolSize')?.value) || 150;
+      if (job && !confirm('Generate this chapter again? This is billed again (about $1–2) and replaces the draft once you publish it.')) return;
+      return adminRun(() => cloud.content.admin.startJob(admin.chapter.id, poolSize), 'Generation started. This takes a few minutes.');
+    }
+    if (action === 'retry') return adminRun(() => cloud.content.admin.retry(job.id), 'Resuming generation.');
+    if (action === 'accept' || action === 'unaccept') return adminRun(() => cloud.content.admin.acceptMismatch(job.id, button.dataset.key, action === 'accept'));
+    if (action === 'delete') {
+      if (!confirm('Delete this question from the draft?')) return;
+      return adminRun(() => cloud.content.admin.deleteQuestion(job.id, button.dataset.q));
+    }
+    if (action === 'publish') {
+      return adminRun(async () => {
+        const result = await cloud.content.admin.publish(job.id);
+        contentState.banks.delete(admin.chapter.id);
+        await loadContentChapters(true);
+        renderContentChapterList();
+        return result;
+      }, 'Published to students.');
+    }
+  }
+
+  function saveAdminForm(form) {
+    const admin = contentState.admin;
+    const data = new FormData(form);
+    const fields = {
+      question: String(data.get('question') || ''),
+      solutionSteps: String(data.get('solutionSteps') || '').split('\n').map(line => line.trim()).filter(Boolean),
+      finalAnswer: String(data.get('finalAnswer') || '')
+    };
+    if (data.has('option0')) {
+      fields.options = [0, 1, 2, 3].filter(i => data.has(`option${i}`)).map(i => String(data.get(`option${i}`) || ''));
+      fields.correct = String(data.get('correct') || '');
+    }
+    const questionId = form.dataset.adminForm;
+    if (questionId === 'new') {
+      fields.exerciseHeading = String(data.get('exerciseHeading') || '');
+      fields.exerciseNumber = String(data.get('exerciseNumber') || '');
+      admin.adding = null;
+      return adminRun(() => cloud.content.admin.addQuestion(admin.job.id, fields), 'Question added.');
+    }
+    admin.editing = null;
+    return adminRun(() => cloud.content.admin.saveQuestion(admin.job.id, questionId, fields), 'Saved.');
+  }
+
+  async function syncAdminRole() {
+    if (isTestEnvironment && pageParams.get('role') === 'admin') return;
+    if (!cloud?.checkAdmin) return;
+    const isAdmin = await cloud.checkAdmin().catch(() => false);
+    state.role = isAdmin ? 'admin' : 'student';
+    $$('.role-admin').forEach(element => element.classList.toggle('hidden', !isAdmin));
+    if (state.view === 'subject' && usesContentCatalog()) renderContentChapterList();
+  }
+
 
   // ?payments=1 previews the paid paywall locally; production follows config.js only.
   const ENABLE_PAYMENTS = Boolean(window.ORBIT_CONFIG?.ENABLE_PAYMENTS) || (isTestEnvironment && pageParams.get('payments') === '1');
@@ -2088,6 +2681,7 @@
       index: state.index,
       seconds: state.seconds,
       drafts: { ...state.drafts },
+      content: state.contentSet || null,
       updatedAt: Date.now()
     };
     savePracticeSessions();
@@ -2284,6 +2878,7 @@
     refreshChapterRequests();
     syncCloudProgress();
     syncPaymentEntitlement();
+    syncAdminRole();
     startSingleSessionWatcher();
   }
 
@@ -2408,7 +3003,7 @@
       return;
     }
     // Dynamic Plan Card (Early Access 3-Day Launch Pass vs Paid Pro)
-    if ($('#subjectPdfBtnLabel')) $('#subjectPdfBtnLabel').textContent = canGenerateFromPdf() ? 'Generate Q&A from PDF' : 'Generate Q&A from PDF · PRO';
+    $('#subjectAdminBrowsePdfBtn')?.classList.toggle('hidden', !canGenerateFromPdf());
     const trialStatus = getLaunchTrialStatus();
     const isPaidPro = hasPaidPro();
     const isLaunchPass = !isPaidPro && trialStatus.isTrialActive;
@@ -2943,6 +3538,7 @@
 
   async function renderSubjectView(lastTopic = null) {
     $('#subjectViewTitle').textContent = state.subject;
+    if (await renderContentChapterList()) return;
     const savedPracticeSession = state.practiceSessions[progressKey(state.profile?.grade, state.subject)];
     if (!lastTopic && savedPracticeSession?.topic) lastTopic = savedPracticeSession.topic;
     const chaptersMap = new Map();
@@ -3734,6 +4330,7 @@
   function startQuiz(mode, reset = false) {
     if (state.view === 'practice') persistPracticeSession();
     state.mode = mode;
+    state.contentSet = null;
 
     let bank = [];
     if (state.practiceMode === 'paper' && state.activePaperId) {
@@ -3965,6 +4562,9 @@
       return;
     }
 
+    if (savedSession?.content?.chapterId && usesContentCatalog()) {
+      if (await resumeContentSession(savedSession.content)) return;
+    }
     const resumeTopic = savedSession?.topic || (state.profile?.subject === state.subject ? state.profile.topic : null);
     if (resumeTopic) state.activeTopic = resumeTopic;
     if (resumeTopic && !bankFor(state.profile?.grade, state.subject).length && cloud?.enabled) {
@@ -4846,7 +5446,10 @@
     $('#questionNumber').textContent = `QUESTION ${state.index + 1} OF ${state.quiz.length}`;
     const rawQText = String(q.question || '').trim();
     const exPrefixMatch = rawQText.match(/^((?:Exercise\s+\d+(?:\.\d+)?|Questions(?:\s*\([^)]+\))?|Exercises)\s*(?:Q\d+(?:\s*\([a-z0-9]+\))?)?)\s*:\s*([\s\S]+)$/i);
-    if (exPrefixMatch) {
+    const contentTag = q.exerciseRef || (q.section === 'pro' ? QUESTION_TYPE_LABELS[q.type] : '');
+    if (contentTag) {
+      $('#questionText').innerHTML = `<span class="question-ex-tag">${escapeHtml(contentTag)}</span><span class="question-stem-body">${escapeHtml(rawQText)}</span>`;
+    } else if (exPrefixMatch) {
       $('#questionText').innerHTML = `<span class="question-ex-tag">${escapeHtml(exPrefixMatch[1])}</span><span class="question-stem-body">${escapeHtml(exPrefixMatch[2])}</span>`;
     } else {
       $('#questionText').innerHTML = `<span class="question-stem-body">${escapeHtml(rawQText)}</span>`;
@@ -4882,6 +5485,13 @@
     $('#mapProgressRing').style.setProperty('--p', progressPercent);
     $('#mapProgressRing').setAttribute('aria-valuemax', String(state.quiz.length));
     $('#mapProgressRing').setAttribute('aria-valuenow', String(answeredCount));
+    if (isWrittenQuestion(q)) {
+      renderWrittenQuestion(q, previous);
+      renderQuestionMap();
+      requestAnimationFrame(() => $('.question-dot.current')?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }));
+      if (options.scroll) window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
     $('#options').innerHTML = q.options.map((option, i) => {
       const letter = letters[i];
       let classes = '';
@@ -5014,19 +5624,29 @@
     const feedback = $('#feedback');
     const subjectLabel = state.subject || question?.subject || 'General';
     feedback.className = `feedback show ${answer.correct ? 'correct' : 'incorrect'}`;
+    const written = answer.selfMarked || isWrittenQuestion(question);
+    // The AI Helper voice reads the stored solution with the device's speech engine (no AI call). It is part of Pro.
+    const voiceLocked = !hasProAccess() && state.role !== 'admin';
+    const headline = written
+      ? (answer.correct ? '✓ You marked this as right' : '↻ Marked for more practice')
+      : (answer.correct ? '✓ That’s correct!' : `Correct answer: ${escapeHtml(question.correct)}`);
     feedback.innerHTML = `
       <div class="feedback-head-row">
-        <strong>${answer.correct ? '✓ That’s correct!' : `Correct answer: ${escapeHtml(question.correct)}`}</strong>
-        <button type="button" class="practice-audio-btn" id="practiceAudioBtn" aria-label="Listen to textbook audio explanation" title="Listen to clear NCERT textbook audio explanation">
-          <span class="audio-btn-icon">🔊</span>
-          <span class="audio-btn-label">Listen (Textbook Audio)</span>
+        <strong>${headline}</strong>
+        <button type="button" class="practice-audio-btn ${voiceLocked ? 'locked' : ''}" id="practiceAudioBtn" aria-label="${voiceLocked ? 'Voice explanation is part of OrbitLearn Pro' : 'Listen to the explanation'}" title="${voiceLocked ? 'AI Helper voice explanation · Pro' : 'Listen to the step-by-step explanation'}">
+          <span class="audio-btn-icon">${voiceLocked ? '🔒' : '🔊'}</span>
+          <span class="audio-btn-label">${voiceLocked ? 'Listen · Pro' : 'Listen (AI Helper)'}</span>
         </button>
       </div>
-      <div class="feedback-explanation-text">${formatStepByStepFeedbackHtml(question)}</div>
+      <div class="feedback-explanation-text">${written || question.solutionSteps?.length ? solutionStepsHtml(solutionStepsOf(question)) : formatStepByStepFeedbackHtml(question)}</div>
     `;
     const audioBtn = $('#practiceAudioBtn', feedback);
     if (audioBtn) {
       audioBtn.addEventListener('click', () => {
+        if (voiceLocked) {
+          openPro({ reason: 'voice' });
+          return;
+        }
         if (window.OrbitAudioExplainer && typeof window.OrbitAudioExplainer.togglePracticeExplanation === 'function') {
           window.OrbitAudioExplainer.togglePracticeExplanation(question, subjectLabel, audioBtn);
         }
@@ -5098,7 +5718,7 @@
     $('#resultCopy').textContent = `${correct} correct · ${answered} answered · ${state.score} XP earned`;
     $('#resultPanel > p:not(.eyebrow)').textContent = state.practiceMode === 'paper'
       ? `You’ve completed the ${state.activeTopic || 'CBSE Board'} exam paper!`
-      : `You’ve strengthened your understanding of ${bankFor()[0]?.topic || state.subject}.`;
+      : `You’ve strengthened your understanding of ${state.contentSet ? state.activeTopic : (bankFor()[0]?.topic || state.subject)}.`;
   }
 
   function startTimer() { stopTimer(); updateTimer(); state.timer = setInterval(() => { state.seconds += 1; updateTimer(); if (state.seconds % 5 === 0) persistPracticeSession(); }, 1000); }
@@ -5470,12 +6090,14 @@
   // Generating Q&A from a chapter PDF is a Pro feature (admins use it to prepare content for everyone).
   // The client check only decides what to show: the generation backend must check Pro as well.
   function canGenerateFromPdf() {
-    return state.role === 'admin' || hasProAccess();
+    // Question generation is admin-only and happens once per chapter (🛠 Build); students study the
+    // published banks. The older PDF request flow remains for admins on subjects outside the catalog.
+    return state.role === 'admin' && !usesContentCatalog();
   }
 
   function openChapterModal(subject = state.subject, chapterContext = {}) {
     if (!canGenerateFromPdf()) {
-      openPro({ reason: 'pdf' });
+      toast('Chapter questions are prepared and checked by OrbitLearn. Open any chapter to practise.');
       return;
     }
     $('#chapterCurriculum').value = state.profile?.curriculum || window.ORBIT_CONFIG?.defaultCurriculum || 'CBSE';
@@ -6337,6 +6959,8 @@
   function closeReviewModal() { $('#reviewModal').classList.add('hidden'); document.body.style.overflow = ''; state.reviewRequest = null; }
 
   const PRO_REASON_COPY = {
+    pro_sets: ['Unlock Pro Board Practice Sets', 'Practise every chapter with board-pattern questions (MCQ, assertion–reason, short, long and case-based), 15 new questions at a time, with full solutions. Part of OrbitLearn Pro — ₹75/month.'],
+    voice: ['Unlock the AI Helper Voice', 'Hear every solution explained step by step, out loud. Part of OrbitLearn Pro — ₹75/month.'],
     papers: ['Unlock 10 Years Solved Board Papers', 'Every CBSE board paper from 2015–2024 with step-by-step solutions is part of OrbitLearn Pro — ₹75/month.'],
     important: ['Unlock Pro Important Questions', 'Exam-focused Important question sets for every chapter are part of OrbitLearn Pro — ₹75/month.'],
     pdf: ['Generate Q&A from Your Chapter PDFs', 'Upload a chapter PDF and OrbitLearn turns every textbook exercise into practice questions with full solutions. Part of OrbitLearn Pro — ₹75/month.']
@@ -6400,7 +7024,7 @@
       manageSection?.classList.remove('hidden');
       if (kickerEl) kickerEl.textContent = 'ORBITLEARN PRO · ACTIVE';
       if (titleEl) titleEl.textContent = "You're on OrbitLearn Pro";
-      if (subEl) subEl.textContent = 'Solved board papers, Important questions, PDF Q&A generation and unlimited AI Blackboard are unlocked.';
+      if (subEl) subEl.textContent = 'Solved board papers, Important questions, chapter Pro practice sets, voice explanations and unlimited AI Blackboard are unlocked.';
       renderProManageSection();
     } else if (!ENABLE_PAYMENTS) {
       const isExpired = !trial.isTrialActive;
@@ -6431,8 +7055,8 @@
       if (subEl) {
         subEl.textContent = (options.subtitle || reasonSubtitle ||
           (trial.isTrialActive
-            ? 'Subscribe to keep solved board papers, Important questions, PDF Q&A generation and unlimited AI Blackboard after your Launch Pass ends.'
-            : 'Unlock solved board papers, Important questions, PDF Q&A generation and unlimited AI Blackboard for just ₹75/month.')) + trialNote;
+            ? 'Subscribe to keep solved board papers, Important questions, chapter Pro practice sets, voice explanations and unlimited AI Blackboard after your Launch Pass ends.'
+            : 'Unlock solved board papers, Important questions, chapter Pro practice sets, voice explanations and unlimited AI Blackboard for just ₹75/month.')) + trialNote;
       }
       syncProSubscriptionPlanUI();
     }
@@ -6595,6 +7219,8 @@
   }));
   $$('[data-open-pro]').forEach(el => el.addEventListener('click', openPro));
   $$('[data-close-modal]').forEach(el => el.addEventListener('click', closePro));
+  $('#contentModalClose')?.addEventListener('click', closeContentModal);
+  $('#contentModal')?.addEventListener('click', event => { if (event.target.id === 'contentModal') closeContentModal(); });
   $$('[data-exit-quiz]').forEach(el => el.addEventListener('click', () => {
     if (state.practiceMode === 'paper') {
       showView('papers');
@@ -7241,12 +7867,14 @@
 
   const screen = pageParams.get('screen') || (isTestEnvironment && location.hash === '#quiz' ? 'quiz' : (isTestEnvironment && location.hash === '#answer' ? 'answer' : null));
   let brandTaps = 0, brandTapTimeout;
-  function unlockDeveloperMode() {
-    brandTaps = 0; state.role = 'admin';
-    if (state.profile) { state.profile.role = 'admin'; saveProfile(); }
-    $$('.role-admin').forEach(element => element.classList.remove('hidden'));
-    toast('Developer Mode: Content Review unlocked in navigation.');
-    showView('admin');
+  async function unlockDeveloperMode() {
+    brandTaps = 0;
+    await syncAdminRole();
+    if (state.role !== 'admin') {
+      toast('This account isn’t an admin. The owner can grant access with scripts/set-admin.js.');
+      return;
+    }
+    toast('Admin tools are on. Open a Class 10 subject and use 🛠 Build on a chapter.');
   }
   // The 5-tap shortcut is for local previews and debug APKs only; production admins get their role from their profile.
   const developerModeAllowed = isTestEnvironment;

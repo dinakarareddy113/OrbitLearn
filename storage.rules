@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Textbook PDFs are read and written only by Cloud Functions and the upload script (Admin SDK,
+// which bypasses these rules). Admins upload through the orbitContent function; students never
+// need the PDFs, because they study the published question banks.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

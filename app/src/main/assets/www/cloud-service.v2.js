@@ -307,6 +307,76 @@
     return result;
   }
 
+  // Textbook question banks (functions/index.js, orbitContent). Students only read what an admin
+  // generated and published once, so nothing here triggers an AI call.
+  async function contentApi(path, options = {}, retry = true) {
+    if (!enabled() || !config.contentBase) throw Object.assign(new Error('Chapter questions are not available right now.'), { status: 0 });
+    const session = auth();
+    if (!session?.idToken && !session?.refreshToken) throw Object.assign(new Error('Please sign in again.'), { status: 401 });
+    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (session.idToken) headers.Authorization = `Bearer ${session.idToken}`;
+    const response = await fetch(`${String(config.contentBase).replace(/\/$/, '')}${path}`, { ...options, headers });
+    if (response.status === 401 && retry && session.refreshToken) {
+      await refreshToken();
+      return contentApi(path, options, false);
+    }
+    const result = await response.json().catch(() => null);
+    if (!response.ok) throw Object.assign(new Error(result?.error || 'Could not load chapter questions.'), { status: response.status, code: result?.code || '' });
+    return result;
+  }
+
+  /** Reads the admin claim from the signed-in token, for showing admin screens. The server checks it again. */
+  function tokenClaims() {
+    try {
+      const payload = String(auth()?.idToken || '').split('.')[1];
+      if (!payload) return {};
+      return JSON.parse(decodeURIComponent(escape(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /** Refreshes the token (to pick up a newly granted admin claim) and reports whether this account is an admin. */
+  async function checkAdmin() {
+    if (!enabled() || !auth()?.refreshToken) return false;
+    try {
+      await refreshToken();
+    } catch (_) {
+      // Keep the current token.
+    }
+    return tokenClaims().admin === true;
+  }
+
+  const content = Object.freeze({
+    chapters: () => contentApi('/chapters'),
+    bank: chapterId => contentApi(`/banks/${encodeURIComponent(chapterId)}`),
+    drawSet: chapterId => contentApi('/practice-sets', { method: 'POST', body: JSON.stringify({ chapterId }) }),
+    listSets: chapterId => contentApi(`/practice-sets?chapterId=${encodeURIComponent(chapterId)}`),
+    admin: Object.freeze({
+      textbook: chapterId => contentApi(`/admin/textbooks/${encodeURIComponent(chapterId)}`),
+      uploadTextbook: async (chapterId, file) => {
+        if (!file) throw new Error('Choose the chapter PDF.');
+        if (file.size > 20 * 1024 * 1024) throw new Error('PDFs over 20 MB: use scripts/upload-textbooks.js.');
+        const data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        return contentApi(`/admin/textbooks/${encodeURIComponent(chapterId)}`, { method: 'POST', body: JSON.stringify({ data }) });
+      },
+      jobs: chapterId => contentApi(`/admin/jobs${chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : ''}`),
+      job: jobId => contentApi(`/admin/jobs/${encodeURIComponent(jobId)}`),
+      startJob: (chapterId, poolSize) => contentApi('/admin/jobs', { method: 'POST', body: JSON.stringify({ chapterId, poolSize }) }),
+      saveQuestion: (jobId, questionId, fields) => contentApi(`/admin/jobs/${encodeURIComponent(jobId)}/questions/${encodeURIComponent(questionId)}`, { method: 'POST', body: JSON.stringify(fields) }),
+      deleteQuestion: (jobId, questionId) => contentApi(`/admin/jobs/${encodeURIComponent(jobId)}/questions/${encodeURIComponent(questionId)}/delete`, { method: 'POST', body: '{}' }),
+      addQuestion: (jobId, fields) => contentApi(`/admin/jobs/${encodeURIComponent(jobId)}/questions`, { method: 'POST', body: JSON.stringify(fields) }),
+      acceptMismatch: (jobId, key, accepted = true) => contentApi(`/admin/jobs/${encodeURIComponent(jobId)}/mismatches/accept`, { method: 'POST', body: JSON.stringify({ key, accepted }) }),
+      publish: jobId => contentApi(`/admin/jobs/${encodeURIComponent(jobId)}/publish`, { method: 'POST', body: '{}' }),
+      retry: jobId => contentApi(`/admin/jobs/${encodeURIComponent(jobId)}/retry`, { method: 'POST', body: '{}' })
+    })
+  });
+
   // OrbitLearn Pro billing (functions/index.js, orbitBilling). The server is the only judge of Pro: it
   // grants the Launch Pass once per account and confirms every Razorpay payment before unlocking.
   function getBillingEntitlement() {
@@ -427,5 +497,5 @@
     }
   }
 
-  window.OrbitCloud = Object.freeze({ enabled: enabled(), isAuthenticated, authenticate, sendEmailVerification, lookupAccount, registerActiveSession, verifyActiveSession, getLocalSessionId, sendPasswordReset, saveProfile, loadProgress, saveProgress, createChapterRequest, uploadSource, listRequests, reviewRequest, getBank, getBillingEntitlement, startBillingTrial, claimWaitlistBonus, createRazorpaySubscription, verifyRazorpayPayment, cancelRazorpaySubscription, verifyPlayPurchase, getFirestoreDocument, signOut, deleteAccount });
+  window.OrbitCloud = Object.freeze({ enabled: enabled(), isAuthenticated, authenticate, sendEmailVerification, lookupAccount, registerActiveSession, verifyActiveSession, getLocalSessionId, sendPasswordReset, saveProfile, loadProgress, saveProgress, createChapterRequest, uploadSource, listRequests, reviewRequest, getBank, getBillingEntitlement, startBillingTrial, claimWaitlistBonus, createRazorpaySubscription, verifyRazorpayPayment, cancelRazorpaySubscription, verifyPlayPurchase, getFirestoreDocument, content, checkAdmin, tokenClaims, signOut, deleteAccount });
 })();

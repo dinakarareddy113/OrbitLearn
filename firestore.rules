@@ -44,6 +44,29 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    // Textbook question banks (see functions/content). Students read them through the orbitContent
+    // function, which checks Pro for the pool; nobody reads or writes these from the app directly.
+    //   questionBanks: Set 1, the chapter's textbook exercises (free)
+    //   premiumQuestionPools: Pro practice questions, handed out 15 at a time
+    //   contentJobs: admin generation drafts
+    match /questionBanks/{chapterId}/{rest=**} {
+      allow read, write: if false;
+    }
+
+    match /premiumQuestionPools/{chapterId}/{rest=**} {
+      allow read, write: if false;
+    }
+
+    match /contentJobs/{jobId}/{rest=**} {
+      allow read, write: if false;
+    }
+
+    // Which Pro sets a student has drawn. Written by the function; a student may read their own.
+    match /practiceProgress/{uid}/{rest=**} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
     // Everything else is closed by default.
   }
 }

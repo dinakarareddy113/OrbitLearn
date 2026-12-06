@@ -1,6 +1,6 @@
 # OrbitLearn Cloud Functions
 
-Billing and email functions (region `asia-south1`, Node 22).
+Billing, textbook question banks and email functions (region `asia-south1`, Node 22).
 
 | Function | Trigger | Purpose |
 |---|---|---|
@@ -8,8 +8,10 @@ Billing and email functions (region `asia-south1`, Node 22).
 | `orbitRazorpayWebhook` | HTTPS | Razorpay subscription webhooks |
 | `orbitPlayNotifications` | Pub/Sub `play-billing-rtdn` | Google Play real-time developer notifications |
 | `orbitSendVerificationEmail` | HTTPS | Branded verification email (`templates/verifyEmail.html`) through Resend |
+| `orbitContent` | HTTPS | Class 10 chapter catalog, free Set 1, Pro practice sets, admin build / review / publish |
+| `orbitContentWorker` | Cloud Tasks | Runs one part of an admin-started question generation job (the only Claude API caller) |
 
-The app's main API (`config.apiBase`, the `api` function: profile, progress, PDF upload and Q&A generation, admin review, math blackboard) is deployed separately and its source is not in this repository. It must check Pro status itself before PDF Q&A generation (see "Checking Pro from other code").
+The app's older API (`config.apiBase`, the `api` function: profile, progress, math blackboard, and the legacy chapter-request flow) is deployed separately and its source is not in this repository. Class 10 question generation now runs here (`orbitContent`, see "Textbook question banks"); students no longer generate from their own PDFs.
 
 ## OrbitLearn Pro
 
@@ -124,7 +126,7 @@ firebase deploy --only functions,firestore:rules
   - **Restore Purchases** and every app start (while not paid, payments on) re-send this Play account's OrbitLearn purchases, so a purchase is linked even if the app closed before it was confirmed. Play acknowledges nothing for 3 days before refunding, so this matters.
   - Play subscribers get "Manage in Google Play" instead of a cancel button. Students who paid with Razorpay on the website are told to cancel there; the app's origin can't call the Razorpay routes.
   - The bridge only answers pages from the bundled app (`file:///android_asset/www/`).
-- **PDF Q&A generator:** open to admins and students with Pro (Launch Pass or paid). Free students see the paywall. **The separate `api` backend that runs generation must also check `orbitBillingEntitlements/{uid}.proActiveUntil`**; the app's check only decides what to show.
+- **Question generation:** admin-only, once per chapter (🛠 Build, see "Textbook question banks"). Students study the published Set 1 free; Pro students draw practice sets of 15 and can use the voice explanation. Free students see the paywall for both.
 
 ### Turning payments on
 
@@ -161,6 +163,50 @@ node scripts/upload-premium-content.js --project first-project-6f4ed
 
 It uses Application Default Credentials (`gcloud auth application-default login`, or `GOOGLE_APPLICATION_CREDENTIALS` pointing to a service-account key kept outside the repo).
 
+## Textbook question banks (`content/`)
+
+Generate once, serve many. Class 10 Mathematics, Science and Social Science chapters (`content/syllabus/class10.json`, 48 chapters) are built from the NCERT PDFs by an admin, once each. Students only read what was published, so **studying never calls Claude and costs nothing in AI usage**.
+
+| What | Where | Who reads it |
+|---|---|---|
+| Chapter PDF | Storage `textbooks/cbse/10/<subject>/<book>-ch<N>.pdf` | the worker only (`storage.rules` deny all) |
+| Drafts | `contentJobs/{jobId}` + `questions/{id}` | admins, through `orbitContent` |
+| **Set 1**: every textbook exercise question, in order, with worked solutions | `questionBanks/{chapterId}` (+ `chunks/`) | any signed-in student, through `orbitContent` |
+| **Pro pool**: ~150 CBSE board-pattern questions from the whole chapter | `premiumQuestionPools/{chapterId}` (+ `chunks/`) | Pro students, 15 unseen questions at a time |
+| Sets a student has drawn | `practiceProgress/{uid}/chapters/{chapterId}` | the student (read) |
+
+**Generation** (`content/jobs.js`, one Cloud Task per part, each retried on its own up to 3 times):
+1. *Map* the chapter: exercise headings with every question number, and the topic list.
+2. *Copy* each exercise block exactly (all sub-parts, no cap) with step-by-step solutions.
+3. *Verify* Set 1: a second, independent read of the PDF lists every exercise question; `content/verify.js` compares it with Set 1 and lists anything missing, extra, out of order or reworded. **Publishing is blocked** until each difference is fixed, or accepted by the admin after checking the PDF. Edits re-run this comparison for free.
+4. *Pro pool* in batches of 25 across the chapter's topics (MCQ, assertion–reason, 2/3/5-mark, case-based).
+5. *Check answers*: every question is re-solved; disagreements are flagged for the reviewer.
+
+Claude calls (`content/generator.js`): `claude-opus-5-5`, `effort: "high"`, structured outputs (zod), streaming, the PDF as a cached `document` block, and the server-side refusal fallback (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`). Expect roughly **$1–2 per chapter** (the admin panel shows it from the API's usage numbers), so about $60–100 for all 48 chapters, paid once. Generated SVG figures and tables are cleaned on the server (`content/sanitize.js`) before anyone sees them.
+
+### Running it
+
+1. Sign in to the [Claude Console](https://platform.claude.com/), create an API key, and store it as a secret (type it at the prompt; never put it in code):
+   ```powershell
+   firebase functions:secrets:set ANTHROPIC_API_KEY
+   ```
+2. Enable Cloud Storage for the project (Firebase console › Storage) and the Cloud Tasks API (`gcloud services enable cloudtasks.googleapis.com`).
+3. Deploy: `firebase deploy --only functions,firestore,storage` (rules, indexes, `orbitContent`, `orbitContentWorker`).
+   If starting a job fails with a Cloud Tasks permission error, grant the functions' service account the *Cloud Tasks Enqueuer* role. The admin panel's "Open PDF" link needs *Service Account Token Creator* on that account; without it the link is hidden.
+4. Make yourself an admin, then sign out and back in:
+   ```powershell
+   node scripts/set-admin.js --project first-project-6f4ed --email <your sign-in email>
+   ```
+5. Upload the chapter PDFs, named as `node scripts/upload-textbooks.js --list` prints (e.g. `mathematics-ch4.pdf`, `history-ch2.pdf`):
+   ```powershell
+   node scripts/upload-textbooks.js --project first-project-6f4ed --dir "D:/NCERT/Class 10" --dry-run
+   node scripts/upload-textbooks.js --project first-project-6f4ed --dir "D:/NCERT/Class 10"
+   ```
+   Or upload one at a time from the app: Class 10 subject › chapter › 🛠 Build › Upload PDF.
+6. In the app, open a Class 10 subject, tap **🛠 Build** on a chapter, then **Generate**. A chapter takes a few minutes, and the panel refreshes itself. Fix or accept each Set 1 difference from the textbook, check the flagged answers, then **Publish**.
+
+If `orbitContent` can't be reached, the app falls back to its built-in chapter list, so the web app can go live before these functions do.
+
 ## Tests
 
-`npm test` (in `functions/`) starts the Firebase Auth and Firestore emulators (project `demo-orbitlearn`, no cloud access) and runs `test/billing.test.js` and `test/premium.test.js` one after the other. They drive the real HTTP handlers with emulator sign-in tokens against fake Razorpay and Google Play APIs, publish `content/premium` with the upload script, and check the Firestore rules for billing data and Pro content. The Firestore emulator needs Java 21 or later on `PATH`.
+`npm test` (in `functions/`) starts the Firebase Auth and Firestore emulators (project `demo-orbitlearn`, no cloud access) and runs `test/billing.test.js`, `test/content.test.js` and `test/premium.test.js` one after the other. `content.test.js` runs whole generation jobs with a fake Claude client and in-memory Storage. It covers verification blocking publish, admin-only routes, the free Set 1, Pro sets of 15 until the pool runs out, retrying a failed part, and checks that no student route ever calls Claude. They drive the real HTTP handlers with emulator sign-in tokens against fake Razorpay and Google Play APIs, publish `content/premium` with the upload script, and check the Firestore rules for billing data and Pro content. The Firestore emulator needs Java 21 or later on `PATH`.

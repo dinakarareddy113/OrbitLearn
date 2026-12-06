@@ -13,7 +13,7 @@
   <title>OrbitLearn — Class 10 CBSE AI Study Companion</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=43">
+  <link rel="stylesheet" href="styles.css?v=44">
 </head>
 <body class="auth-pending">
   <section id="authFlow" class="auth-flow" aria-label="Student access">
@@ -200,7 +200,7 @@
             <button class="back-glowing-btn subject-inline-back" data-nav="home" aria-label="Go back">←</button>
             <p class="eyebrow subject-header-eyebrow">SUBJECT OVERVIEW</p>
             <div class="subject-header-actions">
-              <button id="subjectAdminBrowsePdfBtn" class="primary-btn compact subject-pdf-btn"><span>📄</span> <span id="subjectPdfBtnLabel">Generate Q&amp;A from PDF</span></button>
+              <button id="subjectAdminBrowsePdfBtn" class="primary-btn compact subject-pdf-btn hidden"><span>📄</span> <span id="subjectPdfBtnLabel">Generate Q&amp;A from PDF</span></button>
               <button id="refreshSubjectOverview" class="secondary-btn compact subject-sync-btn" aria-label="Sync subject chapters"><span>↻</span> Sync</button>
             </div>
           </div>
@@ -437,6 +437,14 @@
     </nav>
   </div>
 
+  <!-- Chapter content: Pro practice sets and the admin Build / Review panel (filled by app.js). -->
+  <div id="contentModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Chapter practice">
+    <div class="content-modal">
+      <button class="modal-close" id="contentModalClose" type="button" aria-label="Close">×</button>
+      <div id="contentModalBody"></div>
+    </div>
+  </div>
+
   <div id="proModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="proTitle">
     <div class="pro-modal">
       <button class="modal-close" data-close-modal aria-label="Close">×</button>
@@ -449,7 +457,7 @@
 
       <ul class="pro-benefit-list">
         <li><span class="pro-check-badge">[ ✓ ]</span> <strong>10 Years Solved Board Papers &amp; Q&amp;A</strong></li>
-        <li><span class="pro-check-badge">[ ✓ ]</span> <strong>Generate Q&amp;A from Your Chapter PDFs</strong></li>
+        <li><span class="pro-check-badge">[ ✓ ]</span> <strong>Pro Practice Sets for Every Chapter · 15 New Qs at a Time</strong></li>
         <li><span class="pro-check-badge">[ ✓ ]</span> <strong>Important Questions for Every Chapter</strong></li>
         <li><span class="pro-check-badge">[ ✓ ]</span> <strong>Unlimited AI Blackboard Explanations</strong></li>
       </ul>
@@ -937,13 +945,13 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script>window.addEventListener('error', function (event) { document.body.dataset.appError = event.message + ' @ ' + event.lineno; });</script>
-  <script src="config.js?v=18"></script>
+  <script src="config.js?v=19"></script>
   <script src="approved-sources.js?v=4"></script>
-  <script src="cloud-service.v2.js?v=21"></script>
+  <script src="cloud-service.v2.js?v=22"></script>
   <script src="premium-content.js?v=1"></script>
   <script src="data.js?v=15"></script>
   <script src="past-papers.js?v=2"></script>
-  <script src="app.js?v=41"></script>
+  <script src="app.js?v=42"></script>
   <script src="math-blackboard.js?v=16"></script>
 </body>
 </html>
