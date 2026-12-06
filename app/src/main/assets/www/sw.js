@@ -1,5 +1,8 @@
-const CACHE = 'orbitlearn-v9-auth-token';
-const ASSETS = ['./', 'index.html', 'styles.css', 'config.js', 'cloud-service.v2.js', 'data.js', 'app.js', 'manifest.webmanifest', 'icon.svg'];
+const CACHE = 'orbitlearn-v13-play-billing';
+const ASSETS = [
+  './', 'index.html', 'styles.css', 'config.js', 'approved-sources.js', 'cloud-service.v2.js', 'premium-content.js',
+  'data.js', 'past-papers.js', 'app.js', 'math-blackboard.js', 'manifest.webmanifest', 'icon.svg', 'sidebar-bg.png'
+];
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -12,13 +15,18 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  // Only cache this app's own files; API and auth calls go straight to the network.
+  if (new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
     fetch(event.request)
       .then(response => {
-        const copy = response.clone();
-        caches.open(CACHE).then(cache => cache.put(event.request, copy)).catch(() => {});
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then(cache => cache.put(event.request, copy)).catch(() => {});
+        }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      // index.html loads assets as app.js?v=36 etc., so match the precached copy without the query.
+      .catch(() => caches.match(event.request).then(hit => hit || caches.match(event.request, { ignoreSearch: true })))
   );
 });

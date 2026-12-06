@@ -13,7 +13,7 @@
   <title>OrbitLearn — Class 10 CBSE AI Study Companion</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=38">
+  <link rel="stylesheet" href="styles.css?v=43">
 </head>
 <body class="auth-pending">
   <section id="authFlow" class="auth-flow" aria-label="Student access">
@@ -85,10 +85,10 @@
 
       <div class="sidebar-upgrade">
         <div class="mini-orbit" aria-hidden="true">✦</div>
-        <div class="sidebar-pass-tag">SPECIAL STUDENT PASS · $10</div>
+        <div class="sidebar-pass-tag">EARLY ACCESS · PRO</div>
         <strong>Unlock OrbitLearn Pro</strong>
         <p>Get unlimited access to all <strong>Important Chapter Practice sets (20, 30, 50 Q&amp;A packs)</strong> from the rest of the chapter, plus full curriculum mock exams.</p>
-        <button class="secondary-btn compact pro-upgrade-btn" data-open-pro>Subscribe for $10 <span>→</span></button>
+        <button class="secondary-btn compact pro-upgrade-btn" data-open-pro>View Pass <span>→</span></button>
       </div>
 
       <button class="student-chip" data-nav="profile">
@@ -186,7 +186,7 @@
           </article>
           <article class="stat-card">
             <div class="stat-icon amber">⚡</div>
-            <div><span>Current streak</span><strong><span id="streakStat">3</span> days</strong><small>Personal best: 7 days</small></div>
+            <div><span>Current streak</span><strong><span id="streakStat">3</span> <span id="streakUnit">days</span></strong><small id="streakBest">Personal best: 0 days</small></div>
             <div class="week-dots"><i>W</i><i>T</i><i>F</i><i>S</i><i>S</i></div>
           </article>
         </section>
@@ -200,7 +200,7 @@
             <button class="back-glowing-btn subject-inline-back" data-nav="home" aria-label="Go back">←</button>
             <p class="eyebrow subject-header-eyebrow">SUBJECT OVERVIEW</p>
             <div class="subject-header-actions">
-              <button id="subjectAdminBrowsePdfBtn" class="primary-btn compact role-admin hidden subject-pdf-btn"><span>📄</span> Browse PDF &amp; Generate</button>
+              <button id="subjectAdminBrowsePdfBtn" class="primary-btn compact subject-pdf-btn"><span>📄</span> <span id="subjectPdfBtnLabel">Generate Q&amp;A from PDF</span></button>
               <button id="refreshSubjectOverview" class="secondary-btn compact subject-sync-btn" aria-label="Sync subject chapters"><span>↻</span> Sync</button>
             </div>
           </div>
@@ -449,43 +449,30 @@
 
       <ul class="pro-benefit-list">
         <li><span class="pro-check-badge">[ ✓ ]</span> <strong>10 Years Solved Board Papers &amp; Q&amp;A</strong></li>
+        <li><span class="pro-check-badge">[ ✓ ]</span> <strong>Generate Q&amp;A from Your Chapter PDFs</strong></li>
+        <li><span class="pro-check-badge">[ ✓ ]</span> <strong>Important Questions for Every Chapter</strong></li>
         <li><span class="pro-check-badge">[ ✓ ]</span> <strong>Unlimited AI Blackboard Explanations</strong></li>
-        <li><span class="pro-check-badge">[ ✓ ]</span> <strong>Step-by-Step Voiceover Solutions</strong></li>
-        <li><span class="pro-check-badge">[ ✓ ]</span> <strong>Zero Ads, Pure Textbook Focus</strong></li>
       </ul>
 
       <div class="pro-subscription-section" id="proPaidCheckoutSection">
-        <div class="pro-section-divider"><span>CHOOSE YOUR SUBSCRIPTION</span></div>
+        <div class="pro-section-divider"><span>YOUR SUBSCRIPTION</span></div>
 
-        <div class="pro-plan-options" role="radiogroup" aria-label="Choose your subscription plan">
+        <div class="pro-plan-options pro-plan-options-single" role="radiogroup" aria-label="OrbitLearn Pro plan">
           <label class="pro-plan-card selected" id="proPlanMonthlyCard" for="proPlanMonthly">
             <input type="radio" name="orbitProPlan" id="proPlanMonthly" value="monthly" data-price="75" data-period="month" data-short="₹75/mo" checked>
             <span class="pro-radio-indicator" aria-hidden="true"></span>
             <div class="pro-plan-body">
               <div class="pro-plan-title-row">
                 <strong class="pro-plan-name">MONTHLY PASS</strong>
-                <span class="pro-plan-tag popular">MOST POPULAR</span>
+                <span class="pro-plan-tag popular">CANCEL ANYTIME</span>
               </div>
               <div class="pro-plan-price-row">
                 <span class="pro-plan-amount">₹75 / month</span>
+                <span class="pro-plan-save">Renews monthly</span>
               </div>
             </div>
           </label>
 
-          <label class="pro-plan-card" id="proPlanAnnualCard" for="proPlanAnnual">
-            <input type="radio" name="orbitProPlan" id="proPlanAnnual" value="annual" data-price="699" data-period="year" data-short="₹699/yr">
-            <span class="pro-radio-indicator" aria-hidden="true"></span>
-            <div class="pro-plan-body">
-              <div class="pro-plan-title-row">
-                <strong class="pro-plan-name">ANNUAL PASS</strong>
-                <span class="pro-plan-tag value">BEST VALUE</span>
-              </div>
-              <div class="pro-plan-price-row">
-                <span class="pro-plan-amount">₹699 / year</span>
-                <span class="pro-plan-save">(Save over 20%)</span>
-              </div>
-            </div>
-          </label>
         </div>
 
         <div class="pro-dialog-actions">
@@ -496,10 +483,23 @@
           <button class="secondary-btn wide pro-maybe-later-btn" id="proMaybeLaterBtn" data-close-modal type="button">Maybe Later</button>
         </div>
 
+        <p class="pro-secure-note" id="proSecureNote"><span class="web-only-note">🔒 Secure payment by Razorpay · UPI, cards &amp; netbanking · Cancel renewal anytime</span><span class="native-only-note">🔒 Secure payment by Google Play · Cancel renewal anytime in Play</span></p>
+
         <div class="pro-footer-links">
           <button type="button" class="pro-link-btn" id="restorePurchasesBtn">Restore Purchases</button>
           <span class="pro-link-sep" aria-hidden="true">|</span>
           <button type="button" class="pro-link-btn" id="proTermsLink">T&amp;C</button>
+        </div>
+      </div>
+
+      <!-- Shown to paying subscribers: status and cancel renewal -->
+      <div class="pro-manage-section hidden" id="proManageSection">
+        <div class="pro-section-divider"><span>YOUR SUBSCRIPTION</span></div>
+        <p class="pro-manage-status" id="proManageStatus"></p>
+        <div class="pro-dialog-actions">
+          <button class="primary-btn wide" data-close-modal type="button">Done</button>
+          <button class="secondary-btn wide pro-maybe-later-btn" id="cancelProRenewalBtn" type="button">Cancel auto-renewal</button>
+          <button class="secondary-btn wide pro-maybe-later-btn hidden" id="manageInPlayBtn" type="button">Manage in Google Play</button>
         </div>
       </div>
 
@@ -589,7 +589,7 @@
 
       <div class="practice-choice-footer">
         <button class="primary-btn wide" id="startChosenPracticeBtn">Generate &amp; Start Free Practice <span>→</span></button>
-        <button class="secondary-btn wide role-admin hidden" id="adminBrowsePdfChoiceBtn" style="margin-top: 8px; border: 1.5px dashed var(--purple); color: var(--purple); font-weight: 750;">📄 Browse PDF &amp; Generate Exact Exercise Q&amp;A</button>
+        <button class="secondary-btn wide hidden" id="adminBrowsePdfChoiceBtn" style="margin-top: 8px; border: 1.5px dashed var(--purple); color: var(--purple); font-weight: 750;">📄 Browse PDF &amp; Generate Exact Exercise Q&amp;A</button>
         <button class="secondary-btn wide role-admin hidden" id="adminPublishChoiceBtn" style="margin-top: 8px; background: #ecfdf5; color: #047857; border: 1.5px solid #10b981; font-weight: 750;">✓ Publish Questions for All Students</button>
         <button class="secondary-btn wide role-admin hidden" id="adminReviewChoiceBtn" style="margin-top: 8px;">✎ Review &amp; Edit Q&amp;A for this chapter</button>
       </div>
@@ -937,12 +937,13 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script>window.addEventListener('error', function (event) { document.body.dataset.appError = event.message + ' @ ' + event.lineno; });</script>
-  <script src="config.js?v=17"></script>
+  <script src="config.js?v=18"></script>
   <script src="approved-sources.js?v=4"></script>
-  <script src="cloud-service.v2.js?v=18"></script>
+  <script src="cloud-service.v2.js?v=21"></script>
+  <script src="premium-content.js?v=1"></script>
   <script src="data.js?v=15"></script>
-  <script src="past-papers.js?v=1"></script>
-  <script src="app.js?v=36"></script>
+  <script src="past-papers.js?v=2"></script>
+  <script src="app.js?v=41"></script>
   <script src="math-blackboard.js?v=16"></script>
 </body>
 </html>

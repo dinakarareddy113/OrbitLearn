@@ -239,8 +239,60 @@
     return result;
   }
 
+  // Firestore REST returns typed values ({ stringValue }, { mapValue: { fields } }, ...); turn them into plain JSON.
+  function decodeFirestoreValue(value) {
+    if (!value || typeof value !== 'object') return null;
+    if ('stringValue' in value) return value.stringValue;
+    if ('integerValue' in value) return Number(value.integerValue);
+    if ('doubleValue' in value) return Number(value.doubleValue);
+    if ('booleanValue' in value) return value.booleanValue;
+    if ('nullValue' in value) return null;
+    if ('timestampValue' in value) return value.timestampValue;
+    if ('referenceValue' in value) return value.referenceValue;
+    if ('bytesValue' in value) return value.bytesValue;
+    if ('geoPointValue' in value) return value.geoPointValue;
+    if ('arrayValue' in value) return (value.arrayValue.values || []).map(decodeFirestoreValue);
+    if ('mapValue' in value) return decodeFirestoreFields(value.mapValue.fields);
+    return null;
+  }
+
+  function decodeFirestoreFields(fields) {
+    const result = {};
+    Object.entries(fields || {}).forEach(([key, value]) => { result[key] = decodeFirestoreValue(value); });
+    return result;
+  }
+
+  /**
+   * Reads one Firestore document as the signed-in student. firestore.rules decide access, so Pro content
+   * only comes back while the server says the student has Pro. Errors carry code 'not_pro' (403),
+   * 'not_found' (404), 'signed_out' or 'unavailable'.
+   */
+  async function getFirestoreDocument(path, retry = true) {
+    const fail = (code, message) => Object.assign(new Error(message), { code });
+    if (!enabled() || !config.firebaseProjectId) throw fail('unavailable', 'Cloud backend is not enabled.');
+    const session = auth();
+    if (!session?.idToken && !session?.refreshToken) throw fail('signed_out', 'Please sign in again to open Pro content.');
+    const url = `${config.firestoreBase || 'https://firestore.googleapis.com'}/v1/projects/${encodeURIComponent(config.firebaseProjectId)}/databases/(default)/documents/${path}`;
+    let response;
+    try {
+      response = await fetch(url, { headers: session.idToken ? { Authorization: `Bearer ${session.idToken}` } : {} });
+    } catch (_) {
+      throw fail('unavailable', 'Could not reach OrbitLearn. Check your connection and try again.');
+    }
+    if (response.status === 401 && retry && session.refreshToken) {
+      await refreshToken();
+      return getFirestoreDocument(path, false);
+    }
+    if (response.status === 403) throw fail('not_pro', 'This content is part of OrbitLearn Pro.');
+    if (response.status === 404) throw fail('not_found', 'This content is not available yet.');
+    if (response.status === 401) throw fail('signed_out', 'Your session has expired. Please sign in again.');
+    if (!response.ok) throw fail('unavailable', 'Could not load this content right now. Please try again.');
+    const document = await response.json();
+    return decodeFirestoreFields(document.fields);
+  }
+
   async function paymentApi(path, options = {}, retry = true) {
-    if (!enabled() || !config.paymentsBase) throw new Error('Secure checkout is not configured yet.');
+    if (!enabled() || !config.paymentsBase) throw Object.assign(new Error('Secure checkout is not configured yet.'), { status: 0 });
     const session = auth();
     if (!session?.idToken && !session?.refreshToken) throw new Error('Please sign in again before checkout.');
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
@@ -251,27 +303,53 @@
       return paymentApi(path, options, false);
     }
     const result = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(result?.error || 'Secure checkout is temporarily unavailable.');
+    if (!response.ok) throw Object.assign(new Error(result?.error || 'Secure checkout is temporarily unavailable.'), { status: response.status });
     return result;
   }
 
-  async function createBillingCheckoutSession(options = {}) {
-    const payload = options && typeof options === 'object' ? options : {};
-    const result = await paymentApi('/checkout', { method: 'POST', body: JSON.stringify(payload) });
-    let checkoutUrl;
-    try { checkoutUrl = new URL(result?.checkoutUrl); } catch (_) {}
-    if (checkoutUrl?.protocol !== 'https:' || checkoutUrl.hostname !== 'checkout.stripe.com') {
-      throw new Error('Stripe did not return a valid secure Checkout link.');
-    }
-    return { checkoutUrl: checkoutUrl.href };
-  }
-
-  function verifyBillingCheckout(sessionId) {
-    return paymentApi('/verify', { method: 'POST', body: JSON.stringify({ sessionId }) });
-  }
-
+  // OrbitLearn Pro billing (functions/index.js, orbitBilling). The server is the only judge of Pro: it
+  // grants the Launch Pass once per account and confirms every Razorpay payment before unlocking.
   function getBillingEntitlement() {
     return paymentApi('/entitlement', { method: 'GET' });
+  }
+
+  /** Starts the free Launch Pass. Safe to call again: the server grants it once per account. */
+  function startBillingTrial() {
+    return paymentApi('/trial', { method: 'POST', body: '{}' });
+  }
+
+  /** One-time +2 days on the Launch Pass for joining the Pro waitlist. */
+  function claimWaitlistBonus() {
+    return paymentApi('/trial/waitlist-bonus', { method: 'POST', body: '{}' });
+  }
+
+  /** Creates (or reuses) a Razorpay subscription for this account: { subscriptionId, keyId, plan, prefill }. */
+  async function createRazorpaySubscription() {
+    const result = await paymentApi('/razorpay/subscription', { method: 'POST', body: '{}' });
+    if (!/^sub_[A-Za-z0-9]+$/.test(result?.subscriptionId || '') || !/^rzp_(test|live)_[A-Za-z0-9]+$/.test(result?.keyId || '')) {
+      throw new Error('Secure checkout is not set up correctly yet. Please try again later.');
+    }
+    return result;
+  }
+
+  /** Sends Razorpay Checkout's response to the server, which checks the signature and the subscription. */
+  function verifyRazorpayPayment(response) {
+    const body = {
+      razorpay_payment_id: response?.razorpay_payment_id,
+      razorpay_subscription_id: response?.razorpay_subscription_id,
+      razorpay_signature: response?.razorpay_signature
+    };
+    return paymentApi('/razorpay/verify', { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  /** Stops renewal; Pro stays until the end of the period already paid for. */
+  function cancelRazorpaySubscription() {
+    return paymentApi('/razorpay/cancel', { method: 'POST', body: '{}' });
+  }
+
+  /** Hands a Google Play purchase token to the server, which checks it with Google and links it to this account. */
+  function verifyPlayPurchase(purchaseToken) {
+    return paymentApi('/play/verify', { method: 'POST', body: JSON.stringify({ purchaseToken, productId: 'orbit_pro_monthly' }) });
   }
 
   async function saveProfile(profile) {
@@ -349,5 +427,5 @@
     }
   }
 
-  window.OrbitCloud = Object.freeze({ enabled: enabled(), isAuthenticated, authenticate, sendEmailVerification, lookupAccount, registerActiveSession, verifyActiveSession, getLocalSessionId, sendPasswordReset, saveProfile, loadProgress, saveProgress, createChapterRequest, uploadSource, listRequests, reviewRequest, getBank, createBillingCheckoutSession, verifyBillingCheckout, getBillingEntitlement, signOut, deleteAccount });
+  window.OrbitCloud = Object.freeze({ enabled: enabled(), isAuthenticated, authenticate, sendEmailVerification, lookupAccount, registerActiveSession, verifyActiveSession, getLocalSessionId, sendPasswordReset, saveProfile, loadProgress, saveProgress, createChapterRequest, uploadSource, listRequests, reviewRequest, getBank, getBillingEntitlement, startBillingTrial, claimWaitlistBonus, createRazorpaySubscription, verifyRazorpayPayment, cancelRazorpaySubscription, verifyPlayPurchase, getFirestoreDocument, signOut, deleteAccount });
 })();

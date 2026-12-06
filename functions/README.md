@@ -1,28 +1,166 @@
-# OrbitLearn Stripe checkout
+# OrbitLearn Cloud Functions
 
-The Firebase Functions package adds a hosted Stripe Checkout flow for a one-time USD $10 OrbitLearn Pro purchase. Checkout Sessions are created on the server with a fixed product and amount. The server verifies Firebase ID tokens, Stripe webhook signatures, and the paid Checkout Session before writing an entitlement to Firestore.
+Billing and email functions (region `asia-south1`, Node 22).
 
-## Configure and deploy
+| Function | Trigger | Purpose |
+|---|---|---|
+| `orbitBilling` | HTTPS | Pro status, Launch Pass, Razorpay checkout, Play purchase verification |
+| `orbitRazorpayWebhook` | HTTPS | Razorpay subscription webhooks |
+| `orbitPlayNotifications` | Pub/Sub `play-billing-rtdn` | Google Play real-time developer notifications |
+| `orbitSendVerificationEmail` | HTTPS | Branded verification email (`templates/verifyEmail.html`) through Resend |
 
-1. Make sure the Firebase project `first-project-6f4ed` has Cloud Functions on the Blaze plan, Cloud Firestore initialized, and Firebase Authentication enabled. Set `ORBITLEARN_APP_URL` to the HTTPS origin that hosts this app if it differs from `https://first-project-6f4ed.web.app`.
-2. Install the Firebase CLI and deploy from the workspace root:
+The app's main API (`config.apiBase`, the `api` function: profile, progress, PDF upload and Q&A generation, admin review, math blackboard) is deployed separately and its source is not in this repository. It must check Pro status itself before PDF Q&A generation (see "Checking Pro from other code").
+
+## OrbitLearn Pro
+
+One plan: **₹75/month**, a recurring subscription.
+
+- **Web:** Razorpay Subscriptions (UPI AutoPay, cards, e-mandates).
+- **Android:** Google Play Billing, product `orbit_pro_monthly` (Play policy requires Play Billing for digital content in Play-distributed apps).
+- **Launch Pass:** 3 free days, granted by the server once per account, plus a one-time +2 day waitlist bonus.
+
+Code lives in `billing/`:
+
+| File | What it does |
+|---|---|
+| `entitlements.js` | The single place that decides Pro access; trial grant; idempotent event handling |
+| `razorpay.js` | Create/reuse subscription, verify checkout signature, cancel, webhook sync |
+| `play.js` | Verify and acknowledge Play purchases, handle real-time notifications |
+
+### Data (Firestore)
+
+`orbitBillingEntitlements/{uid}`, written only by these functions:
+
+```
+trial:    { startedAt, endsAt, bonusGranted }
+razorpay: { subscriptionId, status, currentPeriodEnd, cancelAtPeriodEnd, ... }
+play:     { purchaseTokenHash, status, currentPeriodEnd, autoRenewing, ... }
+proActiveUntil: timestamp   // latest end across all three; null if never had Pro
+```
+
+Pro is active while `proActiveUntil` is in the future. Server-only bookkeeping: `orbitBillingEvents` (processed webhook/notification ids), `orbitRazorpaySubscriptions` (subscription → uid), `orbitPlayPurchases` (sha256(token) → uid). `firestore.rules` lets a student read only their own entitlement and blocks every client write.
+
+Every provider event triggers a fresh read of the subscription from Razorpay or Google, so late, repeated or out-of-order events cannot leave a wrong state, and an event about an older subscription never overwrites a newer one.
+
+### HTTP API (`orbitBilling`)
+
+All routes need `Authorization: Bearer <Firebase ID token>`.
+
+| Route | Body | Returns |
+|---|---|---|
+| `GET /entitlement` | | Pro status (below) |
+| `POST /trial` | | `{ started, ...status }` (starts the Launch Pass once) |
+| `POST /trial/waitlist-bonus` | | `{ granted, ...status }` |
+| `POST /razorpay/subscription` | | `{ subscriptionId, keyId, plan, prefill }` for Razorpay Checkout |
+| `POST /razorpay/verify` | Checkout's `razorpay_payment_id`, `razorpay_subscription_id`, `razorpay_signature` | status |
+| `POST /razorpay/cancel` | | status (cancels at the end of the paid month) |
+| `POST /play/verify` | `{ purchaseToken, productId: "orbit_pro_monthly" }` | status |
+
+Status: `{ active, source: "trial"|"razorpay"|"play"|null, proActiveUntil, paidActive, trial: {...}, subscription: {...}, plan, playAccountId }`. The Android app must pass `playAccountId` to `BillingFlowParams.Builder.setObfuscatedAccountId(...)`; purchases without it are rejected, which binds each Play purchase to one OrbitLearn account.
+
+The Android WebView sends `Origin: null`. It may call `/entitlement`, `/trial`, `/trial/waitlist-bonus` and `/play/verify`, but not the Razorpay routes.
+
+### Checking Pro from other code
+
+- Inside Cloud Functions: `require("./billing/entitlements").getEntitlement(uid)` → `.active`.
+- Firestore rules (step 3, premium content): `get(/databases/$(database)/documents/orbitBillingEntitlements/$(request.auth.uid)).data.proActiveUntil > request.time`.
+- The separate `api` backend: read `orbitBillingEntitlements/{uid}` with the Admin SDK and compare `proActiveUntil` with now, or call `GET /entitlement` with the student's ID token.
+
+## Setup
+
+### 1. Razorpay (test mode first)
+
+1. In the Razorpay Dashboard (Test Mode), create a **Plan**: period monthly, interval 1, amount ₹75. Copy its id (`plan_...`).
+2. **Account & Settings → API Keys**: generate a test key pair.
+3. **Webhooks → Add**: URL `https://asia-south1-first-project-6f4ed.cloudfunctions.net/orbitRazorpayWebhook`, set a webhook secret, and select every `subscription.*` event (activated, charged, pending, halted, cancelled, completed, updated, paused, resumed).
+4. Store the values. Enter secrets only at the CLI prompt, never in code or chat:
 
    ```powershell
-   firebase functions:secrets:set STRIPE_SECRET_KEY
-   firebase functions:secrets:set STRIPE_WEBHOOK_SECRET
-   firebase deploy --only functions:orbitBilling,functions:orbitBillingWebhook,hosting,firestore:rules
+   firebase functions:secrets:set RAZORPAY_KEY_ID
+   firebase functions:secrets:set RAZORPAY_KEY_SECRET
+   firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET
    ```
 
-   Enter the Stripe secret key and webhook signing secret only in the CLI prompts. They are stored in Firebase Secret Manager and are never added to the app bundle.
+   and set the plan id in `functions/.env` (not a secret):
 
-3. In Stripe Workbench, create a webhook endpoint at `https://asia-south1-first-project-6f4ed.cloudfunctions.net/orbitBillingWebhook` and subscribe it to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `charge.refunded`. Save its signing secret as `STRIPE_WEBHOOK_SECRET`, then redeploy the two functions.
+   ```
+   RAZORPAY_PLAN_ID=plan_XXXXXXXXXXXX
+   ```
 
-4. The web app calls `https://asia-south1-first-project-6f4ed.cloudfunctions.net/orbitBilling`. The available routes are `POST /checkout`, `POST /verify`, and authenticated `GET /entitlement`.
+Repeat with live keys and a live plan when launching.
 
-## Local development
+### 2. Google Play
 
-For Firebase Emulator Suite use a local Stripe test secret and a matching Stripe CLI webhook secret in `functions/.secret.local`. Set `ORBITLEARN_APP_URL` to the local web origin (the default preview port is `http://127.0.0.1:4173`). Never use live Stripe keys in local development.
+1. Play Console → **Monetize → Subscriptions**: create product `orbit_pro_monthly` with a monthly base plan at ₹75.
+2. **Users and permissions**: invite the Cloud Functions service account (`<project-number>-compute@developer.gserviceaccount.com`) with *View financial data* and *Manage orders and subscriptions*.
+3. Deploying the functions creates the Pub/Sub topic `play-billing-rtdn`. In Google Cloud → Pub/Sub, grant `google-play-developer-notifications@system.gserviceaccount.com` the *Pub/Sub Publisher* role on it.
+4. Play Console → **Monetization setup → Real-time developer notifications**: topic `projects/first-project-6f4ed/topics/play-billing-rtdn`, then *Send test notification*.
 
-## Android distribution
+Play purchases can only be tested from a build uploaded to a Play testing track with license testers.
 
-The app's Android WebView does not launch Stripe Checkout. Google Play distribution of paid digital features generally requires Google Play Billing unless the app is eligible for and enrolled in an applicable alternative-billing program. The Stripe integration is enabled for the web app; add a compliant Android billing flow separately before enabling purchases in a Play-distributed build.
+### 3. Deploy
+
+Every secret a function declares must exist before deploying it (`RESEND_API_KEY` too, for the email function).
+
+```powershell
+firebase functions:secrets:set RESEND_API_KEY
+firebase deploy --only functions,firestore:rules
+```
+
+`ORBITLEARN_APP_URL` defaults to `https://orbitlearn.in`; set it in `functions/.env` if the web app is hosted elsewhere.
+
+## The app's paywall (web)
+
+`app/src/main/assets/www` uses only the server's answer for Pro:
+
+- **Sign-in:** the app calls `GET /entitlement`. If the account has never had a Launch Pass and isn't paying, it calls `POST /trial`, which the server grants once per account. Nothing about the trial is stored in the browser.
+- **Paywall:** `#proModal` has three views:
+  - The waitlist, while `ENABLE_PAYMENTS` is `false` in `config.js`. "Notify me" calls `POST /trial/waitlist-bonus` for the one-time +2 days.
+  - Checkout, when payments are on: ₹75/month only.
+  - Subscription status, for paying students. It has a two-tap "Cancel auto-renewal" that calls `POST /razorpay/cancel`.
+- **Checkout:** `POST /razorpay/subscription`, then Razorpay Checkout (`checkout.razorpay.com/v1/checkout.js`, loaded only when the student taps Subscribe), then `POST /razorpay/verify`. If that check fails or comes too early, the app re-reads `/entitlement` for about 15 seconds while the webhook arrives. "Restore Purchases" re-reads `/entitlement`.
+- **Android app:** Subscribe opens Google Play through `PlayBillingBridge.java` (Play Billing Library 9.1), exposed to the page as `window.OrbitAndroidBilling`.
+  - The purchase carries the server's `playAccountId` as `obfuscatedAccountId`. The bridge only passes the purchase token to the page, the page sends it to `POST /play/verify`, and the server checks it with Google, binds it to the student and acknowledges it. The app never unlocks Pro by itself.
+  - **Restore Purchases** and every app start (while not paid, payments on) re-send this Play account's OrbitLearn purchases, so a purchase is linked even if the app closed before it was confirmed. Play acknowledges nothing for 3 days before refunding, so this matters.
+  - Play subscribers get "Manage in Google Play" instead of a cancel button. Students who paid with Razorpay on the website are told to cancel there; the app's origin can't call the Razorpay routes.
+  - The bridge only answers pages from the bundled app (`file:///android_asset/www/`).
+- **PDF Q&A generator:** open to admins and students with Pro (Launch Pass or paid). Free students see the paywall. **The separate `api` backend that runs generation must also check `orbitBillingEntitlements/{uid}.proActiveUntil`**; the app's check only decides what to show.
+
+### Turning payments on
+
+Payments on the website and in the Android app share the `ENABLE_PAYMENTS` switch, so set up both providers before turning it on.
+
+
+1. Finish **Setup** above (Razorpay plan, secrets, `RAZORPAY_PLAN_ID`, webhook) and deploy the functions.
+2. Make a test-mode payment on the live site with Razorpay test keys. Check that `orbitBillingEntitlements/{uid}` gets a `razorpay` block and a future `proActiveUntil`, and that the webhook shows as delivered in the Razorpay dashboard.
+3. Set `ENABLE_PAYMENTS: true` in `app/src/main/assets/www/config.js`, bump `config.js?v=` in `index.html`, and deploy Hosting. Switch to live keys when ready.
+
+**Testing Google Play purchases** needs a release-signed build of `com.orbitlearn.education` uploaded to an internal testing track, with your Google account added as a license tester in Play Console. Debug builds (`com.orbitlearn.education.preview`) aren't on Play, so their Subscribe button reports that Pro isn't available.
+
+Locally, `?payments=1` (localhost or debug builds only) shows the checkout paywall, and `?screen=pro_pdf` opens it with the PDF copy.
+
+## Pro content
+
+Pro past papers and "Important" question sets are not shipped in the app or website. Their source of truth is `content/premium/` in this repo (not served by Hosting, not packaged in the APK):
+
+| File | Firestore collection | Contents |
+|---|---|---|
+| `content/premium/past-papers.json` | `premiumPastPapers/{paperId}` | 20 papers (2015–2024) with questions and step-by-step solutions |
+| `content/premium/important-questions.json` | `premiumImportantSets/{subject-chN}` (e.g. `mathematics-ch1`) | Pro questions per chapter |
+
+The free sample paper (`cbse-2024-math`) and the textbook exercises stay in the bundle. `past-papers.js` keeps a catalogue entry for every Pro paper (`premium: true`, `questions: []`) so locked cards still render.
+
+`firestore.rules` allow a single-document `get` only when the student's `orbitBillingEntitlements/{uid}.proActiveUntil` is in the future; listing and writing are blocked. The app reads them with the student's Firebase ID token through `premium-content.js` and keeps them in memory only.
+
+To publish changes, edit the JSON and run from the repo root (it writes every document and deletes ones no longer in the JSON):
+
+```powershell
+node scripts/upload-premium-content.js --project first-project-6f4ed --dry-run
+node scripts/upload-premium-content.js --project first-project-6f4ed
+```
+
+It uses Application Default Credentials (`gcloud auth application-default login`, or `GOOGLE_APPLICATION_CREDENTIALS` pointing to a service-account key kept outside the repo).
+
+## Tests
+
+`npm test` (in `functions/`) starts the Firebase Auth and Firestore emulators (project `demo-orbitlearn`, no cloud access) and runs `test/billing.test.js` and `test/premium.test.js` one after the other. They drive the real HTTP handlers with emulator sign-in tokens against fake Razorpay and Google Play APIs, publish `content/premium` with the upload script, and check the Firestore rules for billing data and Pro content. The Firestore emulator needs Java 21 or later on `PATH`.

@@ -1,5 +1,6 @@
 package com.orbitlearn.education;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -24,14 +25,20 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final String TAG = "OrbitLearnTTS";
     private static final int FILE_CHOOSER_REQUEST_CODE = 1001;
+    private static final String APP_ASSET_ROOT = "file:///android_asset/www/";
     private WebView webView;
+    private PlayBillingBridge playBilling;
     private ValueCallback<Uri[]> filePathCallback;
+    private OnBackInvokedCallback webBackCallback;
+    private boolean webBackCallbackRegistered = false;
 
     private TextToSpeech textToSpeech;
     private volatile boolean ttsReady = false;
@@ -40,6 +47,7 @@ public class MainActivity extends Activity {
     private float pendingSpeakVolume = 1.0f;
     private String pendingSpeakId = null;
 
+    @SuppressLint("SetJavaScriptEnabled") // The bundled web app needs JavaScript; only trusted URLs are loaded.
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -94,10 +102,27 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setTextZoom(100);
-        settings.setUserAgentString(settings.getUserAgentString() + " OrbitLearnAndroid/1.0");
+        boolean isDebuggable = isDebuggableBuild();
+        settings.setUserAgentString(settings.getUserAgentString() + " OrbitLearnAndroid/1.0"
+                + (isDebuggable ? " OrbitLearnDebug" : ""));
 
         this.webView.addJavascriptInterface(new AndroidTtsBridge(), "OrbitAndroidTTS");
-        this.webView.setWebViewClient(new WebViewClient());
+        this.playBilling = new PlayBillingBridge(this, this.webView, APP_ASSET_ROOT);
+        this.webView.addJavascriptInterface(this.playBilling, PlayBillingBridge.JS_NAME);
+        this.webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                super.doUpdateVisitedHistory(view, url, isReload);
+                updateBackCallback();
+            }
+        });
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android 13+ delivers back gestures here instead of onBackPressed (always when targeting API 36).
+            this.webBackCallback = () -> {
+                if (this.webView != null && this.webView.canGoBack()) this.webView.goBack();
+                updateBackCallback();
+            };
+        }
         this.webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
@@ -113,15 +138,41 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        boolean isDebuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         WebView.setWebContentsDebuggingEnabled(isDebuggable);
 
-        String targetUrl = "file:///android_asset/www/index.html";
-        Intent intent = getIntent();
-        if (intent != null && intent.getStringExtra("url") != null) {
-            targetUrl = intent.getStringExtra("url");
+        String targetUrl = trustedUrlFromIntent(getIntent());
+        this.webView.loadUrl(targetUrl != null ? targetUrl : APP_ASSET_ROOT + "index.html");
+    }
+
+    /** Intercept back only while the WebView has history, so the system back-to-home gesture still works. */
+    private void updateBackCallback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || webBackCallback == null) return;
+        boolean wanted = webView != null && webView.canGoBack();
+        if (wanted == webBackCallbackRegistered) return;
+        OnBackInvokedDispatcher dispatcher = getOnBackInvokedDispatcher();
+        if (wanted) {
+            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, webBackCallback);
+        } else {
+            dispatcher.unregisterOnBackInvokedCallback(webBackCallback);
         }
-        this.webView.loadUrl(targetUrl);
+        webBackCallbackRegistered = wanted;
+    }
+
+    private boolean isDebuggableBuild() {
+        return (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+    }
+
+    /**
+     * The activity is exported, so any app can send it a "url" extra. Release builds only accept
+     * pages from the bundled web app; debug builds accept any URL for preview tooling.
+     */
+    private String trustedUrlFromIntent(Intent intent) {
+        String url = intent == null ? null : intent.getStringExtra("url");
+        if (url == null) return null;
+        if (isDebuggableBuild()) return url;
+        if (url.startsWith(APP_ASSET_ROOT) && !url.contains("..")) return url;
+        Log.w(TAG, "Ignored untrusted url extra.");
+        return null;
     }
 
     private void initNativeTextToSpeech() {
@@ -135,13 +186,11 @@ public class MainActivity extends Activity {
                 if (langRes == TextToSpeech.LANG_MISSING_DATA || langRes == TextToSpeech.LANG_NOT_SUPPORTED) {
                     textToSpeech.setLanguage(Locale.US);
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    AudioAttributes attrs = new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build();
-                    textToSpeech.setAudioAttributes(attrs);
-                }
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build();
+                textToSpeech.setAudioAttributes(attrs);
                 textToSpeech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                     @Override
                     public void onStart(String utteranceId) {
@@ -241,8 +290,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent != null && intent.getStringExtra("url") != null && this.webView != null) {
-            this.webView.loadUrl(intent.getStringExtra("url"));
+        String targetUrl = trustedUrlFromIntent(intent);
+        if (targetUrl != null && this.webView != null) {
+            this.webView.loadUrl(targetUrl);
         }
     }
 
@@ -267,6 +317,7 @@ public class MainActivity extends Activity {
         super.onPause();
     }
 
+    @SuppressLint("GestureBackNavigation") // Used below Android 13 only; see updateBackCallback for 13+.
     @Override
     public void onBackPressed() {
         if (this.webView != null && this.webView.canGoBack()) {
@@ -278,6 +329,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && webBackCallbackRegistered) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(webBackCallback);
+            webBackCallbackRegistered = false;
+        }
         if (this.textToSpeech != null) {
             this.textToSpeech.stop();
             this.textToSpeech.shutdown();
@@ -287,6 +342,10 @@ public class MainActivity extends Activity {
         if (filePathCallback != null) {
             filePathCallback.onReceiveValue(null);
             filePathCallback = null;
+        }
+        if (this.playBilling != null) {
+            this.playBilling.destroy();
+            this.playBilling = null;
         }
         if (this.webView != null) {
             this.webView.destroy();

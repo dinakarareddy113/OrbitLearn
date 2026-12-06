@@ -3,6 +3,7 @@ window.ORBIT_CONFIG = Object.freeze({
   paymentsBase: "https://asia-south1-first-project-6f4ed.cloudfunctions.net/orbitBilling",
   emailVerifyEndpoint: "https://asia-south1-first-project-6f4ed.cloudfunctions.net/orbitSendVerificationEmail",
   firebaseApiKey: "AIzaSyDVK5VLAND8B5L9KDdc_6D43S2YWw03apM",
+  firebaseProjectId: "first-project-6f4ed",
   defaultCurriculum: 'CBSE',
   cloudEnabled: true,
   ENABLE_PAYMENTS: false

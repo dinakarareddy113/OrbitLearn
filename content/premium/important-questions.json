@@ -1,0 +1,908 @@
+[
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "1",
+    "questions": [
+      {
+        "question": "According to Euclid's division lemma, for given positive integers a and b, there exist unique integers q and r such that a = bq + r, where r satisfies:",
+        "options": [
+          "0 ≤ r < b",
+          "0 < r ≤ b",
+          "0 ≤ r ≤ b",
+          "0 < r < b"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "By Euclid's division lemma, the remainder r is non-negative and strictly less than the divisor b, i.e., 0 ≤ r < b."
+      },
+      {
+        "question": "If the HCF of 65 and 117 is expressible in the form 65m - 117, then the value of m is:",
+        "options": [
+          "2",
+          "1",
+          "3",
+          "4"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "65 = 5 × 13, 117 = 3² × 13. HCF = 13. 65m - 117 = 13 ⇒ 65m = 130 ⇒ m = 2."
+      },
+      {
+        "question": "If two positive integers a and b are written as a = x³y² and b = xy³, where x, y are prime numbers, then HCF(a, b) is:",
+        "options": [
+          "xy²",
+          "xy",
+          "x³y³",
+          "x²y²"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "HCF is the product of the smallest powers of each common prime factor, which is x¹y² = xy²."
+      },
+      {
+        "question": "If two positive integers a and b are written as a = x³y² and b = xy³, where x, y are prime numbers, then LCM(a, b) is:",
+        "options": [
+          "x³y³",
+          "xy",
+          "xy²",
+          "x⁴y⁵"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "LCM takes the greatest powers of each prime factor involved: x³ × y³ = x³y³."
+      },
+      {
+        "question": "The largest number which divides 70 and 125, leaving remainders 5 and 8 respectively, is:",
+        "options": [
+          "13",
+          "65",
+          "875",
+          "1750"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Required number = HCF(70 - 5, 125 - 8) = HCF(65, 117) = 13."
+      },
+      {
+        "question": "If LCM(a, 18) = 36 and HCF(a, 18) = 2, then the value of a is:",
+        "options": [
+          "4",
+          "2",
+          "3",
+          "1"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Product of numbers = HCF × LCM ⇒ a × 18 = 2 × 36 = 72 ⇒ a = 4."
+      },
+      {
+        "question": "The HCF of 96 and 404 by the prime factorisation method is:",
+        "options": [
+          "4",
+          "2",
+          "6",
+          "8"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "96 = 2⁵ × 3, 404 = 2² × 101. Common factor is 2² = 4."
+      },
+      {
+        "question": "What is the HCF of the smallest prime number and the smallest composite number?",
+        "options": [
+          "2",
+          "1",
+          "4",
+          "6"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Smallest prime is 2, smallest composite is 4. HCF(2, 4) = 2."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "2",
+    "questions": [
+      {
+        "question": "If one zero of the quadratic polynomial x² + 3x + k is 2, then the value of k is:",
+        "options": [
+          "-10",
+          "10",
+          "-7",
+          "-2"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "p(2) = 2² + 3(2) + k = 0 ⇒ 4 + 6 + k = 0 ⇒ k = -10."
+      },
+      {
+        "question": "A quadratic polynomial whose zeroes are -3 and 4 is:",
+        "options": [
+          "x² - x - 12",
+          "x² + x + 12",
+          "x² - 7x + 12",
+          "2x² + 2x - 24"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Sum = -3 + 4 = 1, Product = -12. Form: x² - (Sum)x + Product = x² - x - 12."
+      },
+      {
+        "question": "If α and β are the zeroes of p(x) = 2x² + 5x - 10, then αβ is equal to:",
+        "options": [
+          "-5",
+          "5",
+          "5/2",
+          "-5/2"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Product of zeroes = c/a = -10 / 2 = -5."
+      },
+      {
+        "question": "The number of polynomials having zeroes as -2 and 5 is:",
+        "options": [
+          "More than 3 (infinitely many)",
+          "1",
+          "2",
+          "3"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Any constant multiple k(x + 2)(x - 5) for k ≠ 0 has zeroes -2 and 5."
+      },
+      {
+        "question": "If α, β are zeroes of x² - 4x + 1, then the value of 1/α + 1/β - αβ is:",
+        "options": [
+          "3",
+          "5",
+          "-3",
+          "4"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "α + β = 4, αβ = 1. (α + β)/(αβ) - αβ = 4/1 - 1 = 3."
+      },
+      {
+        "question": "If one zero of 2x² - 3x + k is the reciprocal of the other, then k is:",
+        "options": [
+          "2",
+          "-2",
+          "3",
+          "-3"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Product of reciprocals is 1. c/a = k/2 = 1 ⇒ k = 2."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "3",
+    "questions": [
+      {
+        "question": "The pair of equations x + 2y + 5 = 0 and -3x - 6y + 1 = 0 has:",
+        "options": [
+          "No solution",
+          "A unique solution",
+          "Exactly two solutions",
+          "Infinitely many solutions"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "a1/a2 = -1/3, b1/b2 = -1/3, c1/c2 = 5/1. a1/a2 = b1/b2 ≠ c1/c2 indicates parallel lines with no solution."
+      },
+      {
+        "question": "The value of k for which kx - y = 2 and 6x - 2y = 3 have a unique solution is:",
+        "options": [
+          "k ≠ 3",
+          "k = 3",
+          "k ≠ 0",
+          "k = 0"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Unique solution condition: k/6 ≠ -1/(-2) = 1/2 ⇒ k ≠ 3."
+      },
+      {
+        "question": "If 49x + 51y = 499 and 51x + 49y = 501, then x - y is:",
+        "options": [
+          "1",
+          "2",
+          "-1",
+          "0"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Subtracting first from second gives 2x - 2y = 2 ⇒ x - y = 1."
+      },
+      {
+        "question": "For what value of c does cx - y = 2 and 6x - 2y = 4 have infinitely many solutions?",
+        "options": [
+          "3",
+          "-3",
+          "-12",
+          "No value"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "c/6 = -1/-2 = 2/4 = 1/2 ⇒ c = 3."
+      },
+      {
+        "question": "The line x = 3 is geometrically parallel to:",
+        "options": [
+          "The y-axis",
+          "The x-axis",
+          "The origin",
+          "The line y = 3"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "x = 3 is a vertical line running parallel to the vertical y-axis."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "4",
+    "questions": [
+      {
+        "question": "If one root of 2x² + kx - 6 = 0 is 2, then k is:",
+        "options": [
+          "-1",
+          "1",
+          "2",
+          "-2"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "2(2)² + k(2) - 6 = 0 ⇒ 8 + 2k - 6 = 0 ⇒ 2k = -2 ⇒ k = -1."
+      },
+      {
+        "question": "The quadratic formula for ax² + bx + c = 0 is x = :",
+        "options": [
+          "(-b ± √(b² - 4ac)) / (2a)",
+          "(b ± √(b² - 4ac)) / (2a)",
+          "(-b ± √(b² + 4ac)) / (2a)",
+          "(-b ± √(b² - 2ac)) / a"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Standard Sridharacharya quadratic formula: x = (-b ± √(b² - 4ac)) / (2a)."
+      },
+      {
+        "question": "If the equation x² - kx + 9 = 0 has equal roots, the values of k are:",
+        "options": [
+          "±6",
+          "±3",
+          "±9",
+          "±18"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "D = k² - 36 = 0 ⇒ k = ±6."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "5",
+    "questions": [
+      {
+        "question": "The 10th term of the AP: 2, 7, 12, ... is:",
+        "options": [
+          "47",
+          "52",
+          "42",
+          "50"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "an = a + (n - 1)d = 2 + 9(5) = 47."
+      },
+      {
+        "question": "In an AP, if d = -4, n = 7, an = 4, then the first term a is:",
+        "options": [
+          "28",
+          "6",
+          "7",
+          "20"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "4 = a + 6(-4) ⇒ a = 4 + 24 = 28."
+      },
+      {
+        "question": "If the common difference of an AP is 5, then a18 - a13 is:",
+        "options": [
+          "25",
+          "5",
+          "20",
+          "30"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "a18 - a13 = 5d = 5(5) = 25."
+      },
+      {
+        "question": "The sum of the first 16 terms of the AP: 10, 6, 2, ... is:",
+        "options": [
+          "-320",
+          "320",
+          "-352",
+          "-400"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "S16 = 16/2[20 + 15(-4)] = 8[20 - 60] = -320."
+      },
+      {
+        "question": "The number of terms in the AP: 7, 13, 19, ..., 205 is:",
+        "options": [
+          "34",
+          "33",
+          "35",
+          "36"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "205 = 7 + (n - 1)(6) ⇒ 198 = 6(n - 1) ⇒ n = 34."
+      },
+      {
+        "question": "Which term of the AP: 21, 18, 15, ... is 0?",
+        "options": [
+          "8th term",
+          "7th term",
+          "9th term",
+          "10th term"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "0 = 21 + (n - 1)(-3) ⇒ 3(n - 1) = 21 ⇒ n = 8."
+      },
+      {
+        "question": "If 4, x1, x2, x3, 28 are in AP, then x3 is:",
+        "options": [
+          "22",
+          "19",
+          "23",
+          "24"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "4 + 4d = 28 ⇒ d = 6. x3 = 4 + 3(6) = 22."
+      },
+      {
+        "question": "If Sn = 3n² + 5n for an AP, then its common difference is:",
+        "options": [
+          "6",
+          "3",
+          "2",
+          "5"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Common difference d = 2 × (coefficient of n²) = 2 × 3 = 6."
+      },
+      {
+        "question": "The 11th term from the last term of 10, 7, 4, ..., -62 is:",
+        "options": [
+          "-32",
+          "-16",
+          "-40",
+          "0"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Reverse AP: a = -62, d = 3. an = -62 + 10(3) = -32."
+      },
+      {
+        "question": "The sum of all two-digit odd positive numbers is:",
+        "options": [
+          "2475",
+          "2530",
+          "4900",
+          "5050"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "AP: 11, 13, ..., 99 (n = 45). S = 45/2(11 + 99) = 2475."
+      },
+      {
+        "question": "If 7 times the 7th term equals 11 times the 11th term of an AP, then the 18th term is:",
+        "options": [
+          "0",
+          "1",
+          "18",
+          "77"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "7(a + 6d) = 11(a + 10d) ⇒ 4a + 68d = 0 ⇒ a + 17d = 0."
+      },
+      {
+        "question": "The sum of the first 15 multiples of 8 is:",
+        "options": [
+          "960",
+          "1000",
+          "920",
+          "880"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "S15 = 15/2[16 + 14(8)] = 15/2(128) = 960."
+      },
+      {
+        "question": "If k, 2k - 1, and 2k + 1 are consecutive terms of an AP, then k is:",
+        "options": [
+          "3",
+          "2",
+          "-3",
+          "1"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "2(2k - 1) = k + 2k + 1 ⇒ 4k - 2 = 3k + 1 ⇒ k = 3."
+      },
+      {
+        "question": "The famous formula Sn = n(n + 1)/2 gives the sum of first n:",
+        "options": [
+          "Natural numbers",
+          "Odd numbers",
+          "Even numbers",
+          "Prime numbers"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Sum of first n consecutive natural numbers 1 + 2 + ... + n is n(n + 1)/2."
+      },
+      {
+        "question": "In an AP, if an = 3 - 4n, then its common difference is:",
+        "options": [
+          "-4",
+          "3",
+          "4",
+          "-1"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Coefficient of n in the general nth term is always the common difference, d = -4."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "6",
+    "questions": [
+      {
+        "question": "If △ABC ~ △PQR with BC / QR = 1/3, then area(△PQR) / area(△ABC) is:",
+        "options": [
+          "9",
+          "3",
+          "1/3",
+          "1/9"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Ratio of areas of similar triangles equals square of ratio of corresponding sides: 3² = 9."
+      },
+      {
+        "question": "Sides of two similar triangles are in ratio 4:9. Areas of these triangles are in ratio:",
+        "options": [
+          "16:81",
+          "2:3",
+          "81:16",
+          "4:9"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "(4/9)² = 16/81."
+      },
+      {
+        "question": "In △ABC, AB = 6√3 cm, AC = 12 cm, BC = 6 cm. The angle ∠B is:",
+        "options": [
+          "90°",
+          "120°",
+          "60°",
+          "45°"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "AB² + BC² = 108 + 36 = 144 = AC². By converse of Pythagoras theorem, ∠B = 90°."
+      },
+      {
+        "question": "If in △ABC and △PQR, AB/QR = BC/PR = CA/PQ, then:",
+        "options": [
+          "△PQR ~ △CAB",
+          "△PQR ~ △ABC",
+          "△CBA ~ △PQR",
+          "△BCA ~ △PQR"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Corresponding vertices: A ↔ Q, B ↔ R, C ↔ P. Hence △PQR ~ △CAB."
+      },
+      {
+        "question": "Trapezium ABCD has AB ∥ DC and AB = 2CD. Ratio of areas of △AOB and △COD is:",
+        "options": [
+          "4:1",
+          "1:4",
+          "2:1",
+          "1:2"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "(AB / CD)² = (2/1)² = 4:1."
+      },
+      {
+        "question": "In an equilateral triangle of side 2a, the length of each altitude is:",
+        "options": [
+          "a√3",
+          "2a√3",
+          "a√3 / 2",
+          "3a"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Altitude = (√3 / 2) × side = (√3 / 2) × 2a = a√3."
+      },
+      {
+        "question": "Perimeter of two similar triangles △ABC and △PQR are 36 cm and 24 cm. If PQ = 10 cm, AB is:",
+        "options": [
+          "15 cm",
+          "12 cm",
+          "14 cm",
+          "16 cm"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "AB / PQ = 36 / 24 = 3/2 ⇒ AB = 15 cm."
+      },
+      {
+        "question": "If △ABC ~ △EDF and △ABC is not similar to △DEF, then which is true?",
+        "options": [
+          "BC · EF = AC · FD",
+          "AB · EF = AC · DE",
+          "BC · DE = AB · EF",
+          "BC · DE = AB · FD"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "From similarity △ABC ~ △EDF: BC/DF = AC/EF ⇒ BC · EF = AC · DF."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "7",
+    "questions": [
+      {
+        "question": "The distance of the point P(-6, 8) from the origin is:",
+        "options": [
+          "10 units",
+          "8 units",
+          "6 units",
+          "14 units"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "d = √((-6)² + 8²) = √(36 + 64) = 10."
+      },
+      {
+        "question": "The ratio in which the y-axis divides the line segment joining (5, -6) and (-1, -4) is:",
+        "options": [
+          "5:1",
+          "1:5",
+          "2:3",
+          "3:2"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "On y-axis, x = 0. Using section formula: (k(-1) + 1(5))/(k + 1) = 0 ⇒ k = 5, ratio is 5:1."
+      },
+      {
+        "question": "The centroid of the triangle with vertices (3, -5), (-7, 4), and (10, -2) is:",
+        "options": [
+          "(2, -1)",
+          "(1, -1)",
+          "(3, -2)",
+          "(2, 0)"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "G = ((3 - 7 + 10)/3, (-5 + 4 - 2)/3) = (6/3, -3/3) = (2, -1)."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "8",
+    "questions": [
+      {
+        "question": "If sin A - cos A = 0, then the value of sin⁴ A + cos⁴ A is:",
+        "options": [
+          "1/2",
+          "1",
+          "3/4",
+          "1/4"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "sin A = cos A ⇒ A = 45°. (1/√2)⁴ + (1/√2)⁴ = 1/4 + 1/4 = 1/2."
+      },
+      {
+        "question": "The value of tan 1° · tan 2° · tan 3° ... tan 89° is:",
+        "options": [
+          "1",
+          "0",
+          "∞",
+          "1/2"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Pairing tan θ · tan(90° - θ) = tan θ · cot θ = 1 leaves tan 45° = 1, product is 1."
+      },
+      {
+        "question": "If sec θ + tan θ = x, then sec θ - tan θ is:",
+        "options": [
+          "1/x",
+          "-x",
+          "x²",
+          "1/x²"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "sec² θ - tan² θ = 1 ⇒ (sec θ + tan θ)(sec θ - tan θ) = 1 ⇒ sec θ - tan θ = 1/x."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "9",
+    "questions": [
+      {
+        "question": "A tower stands vertically on ground. From a point 15 m away from foot, angle of elevation is 60°. Tower height is:",
+        "options": [
+          "15√3 m",
+          "15 m",
+          "15/√3 m",
+          "30 m"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "tan 60° = h / 15 ⇒ √3 = h / 15 ⇒ h = 15√3 m."
+      },
+      {
+        "question": "If the length of shadow of a pole equals its height, the sun's elevation angle is:",
+        "options": [
+          "45°",
+          "30°",
+          "60°",
+          "90°"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "tan θ = height / shadow = 1 ⇒ θ = 45°."
+      },
+      {
+        "question": "A ladder 15 m long touches the top of a vertical wall. If it makes an angle of 60° with wall, height of wall is:",
+        "options": [
+          "7.5 m",
+          "15√3 m",
+          "15 m",
+          "7.5√3 m"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "cos 60° = h / 15 ⇒ 1/2 = h / 15 ⇒ h = 7.5 m."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "10",
+    "questions": [
+      {
+        "question": "The number of tangents that can be drawn from an external point to a circle is:",
+        "options": [
+          "2",
+          "1",
+          "Infinite",
+          "0"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Exactly two distinct tangents can be drawn to a circle from any external point."
+      },
+      {
+        "question": "If two tangents inclined at an angle of 60° are drawn to a circle of radius 3 cm, the length of each tangent is:",
+        "options": [
+          "3√3 cm",
+          "3 cm",
+          "6 cm",
+          "3/√3 cm"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Half angle = 30°. tan 30° = r / L ⇒ 1/√3 = 3 / L ⇒ L = 3√3 cm."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "11",
+    "questions": [
+      {
+        "question": "To divide a line segment AB in the ratio 3:5, first a ray AX is drawn such that ∠BAX is an acute angle and then points A1, A2, A3, ... are located at equal distances on ray AX. The minimum number of points is:",
+        "options": [
+          "8",
+          "5",
+          "3",
+          "15"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "The minimum number of points required is m + n = 3 + 5 = 8."
+      },
+      {
+        "question": "To divide a line segment AB in the ratio 4:7, the line segment joining which point on ray AX to B is drawn?",
+        "options": [
+          "A11",
+          "A4",
+          "A7",
+          "A28"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Points are marked A1 to A11 (4 + 7 = 11). Endpoint B is joined to the final point A11."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "12",
+    "questions": [
+      {
+        "question": "If a wire is bent into the shape of a square, area is 81 cm². If bent into a circle, its area is:",
+        "options": [
+          "103.09 cm²",
+          "81 cm²",
+          "90 cm²",
+          "121 cm²"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Perimeter = 4 × 9 = 36 cm = 2πr ⇒ r = 18/π. Area = πr² = 324/π ≈ 103.09 cm²."
+      },
+      {
+        "question": "If the circumference of a circle increases from 2π to 4π, then its area becomes:",
+        "options": [
+          "Four times",
+          "Double",
+          "Half",
+          "Eight times"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Radius doubles from 1 to 2, so area πr² increases by 2² = 4 times."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "13",
+    "questions": [
+      {
+        "question": "A solid sphere of radius r is melted into a cone of height 4r. The radius of the base of the cone is:",
+        "options": [
+          "r",
+          "2r",
+          "r/2",
+          "4r"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "(4/3) π r³ = (1/3) π R² (4r) ⇒ 4r³ = 4r R² ⇒ R² = r² ⇒ R = r."
+      },
+      {
+        "question": "The total surface area of a solid hemisphere of radius r is:",
+        "options": [
+          "3πr²",
+          "2πr²",
+          "4πr²",
+          "πr²"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "TSA = Curved surface (2πr²) + Flat base (πr²) = 3πr²."
+      },
+      {
+        "question": "Slant height l of a cone having radius r and height h is given by:",
+        "options": [
+          "√(r² + h²)",
+          "r + h",
+          "√(r² - h²)",
+          "r² + h²"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "By the Pythagorean theorem applied to the axial right triangle: l = √(r² + h²)."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "14",
+    "questions": [
+      {
+        "question": "The empirical relationship between the three measures of central tendency is:",
+        "options": [
+          "Mode = 3 Median - 2 Mean",
+          "Mode = 2 Median - 3 Mean",
+          "Median = 3 Mode - 2 Mean",
+          "Mean = 3 Median - 2 Mode"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Standard empirical relation: Mode = 3 Median - 2 Mean."
+      },
+      {
+        "question": "The class mark of the class interval 10 - 25 is:",
+        "options": [
+          "17.5",
+          "15",
+          "20",
+          "35"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Class mark = (Upper limit + Lower limit) / 2 = (25 + 10) / 2 = 17.5."
+      },
+      {
+        "question": "The abscissa of the point of intersection of the 'less than type' and 'more than type' ogives gives the:",
+        "options": [
+          "Median",
+          "Mean",
+          "Mode",
+          "Variance"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "The x-coordinate (abscissa) where both ogives intersect represents the median."
+      }
+    ]
+  },
+  {
+    "subject": "Mathematics",
+    "chapterNumber": "15",
+    "questions": [
+      {
+        "question": "Two coins are tossed simultaneously. The probability of getting at least one head is:",
+        "options": [
+          "3/4",
+          "1/2",
+          "1/4",
+          "1"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "Outcomes: {HH, HT, TH, TT}. At least one head: {HH, HT, TH} = 3 outcomes. P = 3/4."
+      },
+      {
+        "question": "The probability of getting 53 Sundays in a leap year is:",
+        "options": [
+          "2/7",
+          "1/7",
+          "3/7",
+          "53/366"
+        ],
+        "correct": "A",
+        "section": "important",
+        "explanation": "A leap year has 366 days = 52 weeks + 2 extra days. 2 favourable pairs (Sat-Sun, Sun-Mon) out of 7 → P = 2/7."
+      }
+    ]
+  }
+]

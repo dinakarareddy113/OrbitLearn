@@ -73,8 +73,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     lint {
@@ -87,7 +87,10 @@ android {
 }
 
 dependencies {
-    // TODO: dependencies
+    // Google Play Billing for the OrbitLearn Pro subscription (PlayBillingBridge).
+    implementation 'com.android.billingclient:billing:9.1.0'
+    // Its dependencies bring two Kotlin standard library versions; the BOM lines them up.
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
 }
 
 tasks.register('verifyReleaseSigning') {

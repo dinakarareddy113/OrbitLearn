@@ -113,14 +113,6 @@
           { question: "Exercise 1.2 Q3(ii): Which statement establishes that 7√5 is irrational?", options: ["If 7√5 = a/b (rational), then √5 = a/(7b) is rational, contradicting the fact that √5 is irrational", "Because 7 × 5 = 35 is composite", "Because 7 is a prime number", "Because √35 is rational"], correct: "A", section: "exercise", explanation: "If 7√5 = a/b for integers a, b, then √5 = a/(7b) must be rational, which contradicts the fact that √5 is irrational." },
           { question: "Exercise 1.2 Q3(iii): Which statement establishes that 6 + √2 is irrational?", options: ["If 6 + √2 = a/b (rational), then √2 = (a - 6b)/b is rational, contradicting the fact that √2 is irrational", "Because 6 is composite and 2 is prime", "Because 6 + 2 = 8 is a cube", "Because √2 = 1.414 exactly"], correct: "A", section: "exercise", explanation: "If 6 + √2 = a/b, then √2 = a/b - 6 = (a - 6b)/b is rational, contradicting that √2 is irrational." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "According to Euclid's division lemma, for given positive integers a and b, there exist unique integers q and r such that a = bq + r, where r satisfies:", options: ["0 ≤ r < b", "0 < r ≤ b", "0 ≤ r ≤ b", "0 < r < b"], correct: "A", section: "important", explanation: "By Euclid's division lemma, the remainder r is non-negative and strictly less than the divisor b, i.e., 0 ≤ r < b." },
-          { question: "If the HCF of 65 and 117 is expressible in the form 65m - 117, then the value of m is:", options: ["2", "1", "3", "4"], correct: "A", section: "important", explanation: "65 = 5 × 13, 117 = 3² × 13. HCF = 13. 65m - 117 = 13 ⇒ 65m = 130 ⇒ m = 2." },
-          { question: "If two positive integers a and b are written as a = x³y² and b = xy³, where x, y are prime numbers, then HCF(a, b) is:", options: ["xy²", "xy", "x³y³", "x²y²"], correct: "A", section: "important", explanation: "HCF is the product of the smallest powers of each common prime factor, which is x¹y² = xy²." },
-          { question: "If two positive integers a and b are written as a = x³y² and b = xy³, where x, y are prime numbers, then LCM(a, b) is:", options: ["x³y³", "xy", "xy²", "x⁴y⁵"], correct: "A", section: "important", explanation: "LCM takes the greatest powers of each prime factor involved: x³ × y³ = x³y³." },
-          { question: "The largest number which divides 70 and 125, leaving remainders 5 and 8 respectively, is:", options: ["13", "65", "875", "1750"], correct: "A", section: "important", explanation: "Required number = HCF(70 - 5, 125 - 8) = HCF(65, 117) = 13." },
-          { question: "If LCM(a, 18) = 36 and HCF(a, 18) = 2, then the value of a is:", options: ["4", "2", "3", "1"], correct: "A", section: "important", explanation: "Product of numbers = HCF × LCM ⇒ a × 18 = 2 × 36 = 72 ⇒ a = 4." },
-          { question: "The HCF of 96 and 404 by the prime factorisation method is:", options: ["4", "2", "6", "8"], correct: "A", section: "important", explanation: "96 = 2⁵ × 3, 404 = 2² × 101. Common factor is 2² = 4." },
-          { question: "What is the HCF of the smallest prime number and the smallest composite number?", options: ["2", "1", "4", "6"], correct: "A", section: "important", explanation: "Smallest prime is 2, smallest composite is 4. HCF(2, 4) = 2." }
         ];
       }
       if (num === '2' || clean.includes('polynomial')) {
@@ -145,12 +137,6 @@
           { question: "Exercise 2.2 Q2(v): Find a quadratic polynomial whose sum and product of zeroes are -1/4 and 1/4 respectively:", options: ["4x² + x + 1", "4x² - x + 1", "x² + 4x + 1", "4x² + x - 1"], correct: "A", section: "exercise", explanation: "4[x² - (-1/4)x + 1/4] = 4x² + x + 1." },
           { question: "Exercise 2.2 Q2(vi): Find a quadratic polynomial whose sum and product of zeroes are 4 and 1 respectively:", options: ["x² - 4x + 1", "x² + 4x + 1", "4x² - x + 1", "x² - 4x - 1"], correct: "A", section: "exercise", explanation: "x² - (4)x + 1 = x² - 4x + 1." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "If one zero of the quadratic polynomial x² + 3x + k is 2, then the value of k is:", options: ["-10", "10", "-7", "-2"], correct: "A", section: "important", explanation: "p(2) = 2² + 3(2) + k = 0 ⇒ 4 + 6 + k = 0 ⇒ k = -10." },
-          { question: "A quadratic polynomial whose zeroes are -3 and 4 is:", options: ["x² - x - 12", "x² + x + 12", "x² - 7x + 12", "2x² + 2x - 24"], correct: "A", section: "important", explanation: "Sum = -3 + 4 = 1, Product = -12. Form: x² - (Sum)x + Product = x² - x - 12." },
-          { question: "If α and β are the zeroes of p(x) = 2x² + 5x - 10, then αβ is equal to:", options: ["-5", "5", "5/2", "-5/2"], correct: "A", section: "important", explanation: "Product of zeroes = c/a = -10 / 2 = -5." },
-          { question: "The number of polynomials having zeroes as -2 and 5 is:", options: ["More than 3 (infinitely many)", "1", "2", "3"], correct: "A", section: "important", explanation: "Any constant multiple k(x + 2)(x - 5) for k ≠ 0 has zeroes -2 and 5." },
-          { question: "If α, β are zeroes of x² - 4x + 1, then the value of 1/α + 1/β - αβ is:", options: ["3", "5", "-3", "4"], correct: "A", section: "important", explanation: "α + β = 4, αβ = 1. (α + β)/(αβ) - αβ = 4/1 - 1 = 3." },
-          { question: "If one zero of 2x² - 3x + k is the reciprocal of the other, then k is:", options: ["2", "-2", "3", "-3"], correct: "A", section: "important", explanation: "Product of reciprocals is 1. c/a = k/2 = 1 ⇒ k = 2." }
         ];
       }
       if (num === '3' || clean.includes('linear equation')) {
@@ -190,11 +176,6 @@
           { question: "Exercise 3.3 Q2(iv): Meena went to a bank to withdraw ₹ 2000. She asked the cashier to give her ₹ 50 and ₹ 100 notes only. Meena got 25 notes in all. Find how many notes of ₹ 50 and ₹ 100 she received:", options: ["10 notes of ₹ 50 and 15 notes of ₹ 100", "15 notes of ₹ 50 and 10 notes of ₹ 100", "12 notes of ₹ 50 and 13 notes of ₹ 100", "20 notes of ₹ 50 and 5 notes of ₹ 100"], correct: "A", section: "exercise", explanation: "x + y = 25 and 50x + 100y = 2000 ⇒ x + 2y = 40. Subtracting gives y = 15 (₹ 100 notes) and x = 10 (₹ 50 notes)." },
           { question: "Exercise 3.3 Q2(v): A lending library has a fixed charge for the first three days and an additional charge for each day thereafter. Saritha paid ₹ 27 for a book kept for seven days, while Susy paid ₹ 21 for the book she kept for five days. Find the fixed charge and the charge for each extra day:", options: ["Fixed charge = ₹ 15, Additional charge per day = ₹ 3", "Fixed charge = ₹ 12, Additional charge per day = ₹ 3", "Fixed charge = ₹ 15, Additional charge per day = ₹ 2", "Fixed charge = ₹ 10, Additional charge per day = ₹ 4"], correct: "A", section: "exercise", explanation: "x + 4y = 27 and x + 2y = 21. Subtracting gives 2y = 6 ⇒ y = ₹ 3/day and x = ₹ 15." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "The pair of equations x + 2y + 5 = 0 and -3x - 6y + 1 = 0 has:", options: ["No solution", "A unique solution", "Exactly two solutions", "Infinitely many solutions"], correct: "A", section: "important", explanation: "a1/a2 = -1/3, b1/b2 = -1/3, c1/c2 = 5/1. a1/a2 = b1/b2 ≠ c1/c2 indicates parallel lines with no solution." },
-          { question: "The value of k for which kx - y = 2 and 6x - 2y = 3 have a unique solution is:", options: ["k ≠ 3", "k = 3", "k ≠ 0", "k = 0"], correct: "A", section: "important", explanation: "Unique solution condition: k/6 ≠ -1/(-2) = 1/2 ⇒ k ≠ 3." },
-          { question: "If 49x + 51y = 499 and 51x + 49y = 501, then x - y is:", options: ["1", "2", "-1", "0"], correct: "A", section: "important", explanation: "Subtracting first from second gives 2x - 2y = 2 ⇒ x - y = 1." },
-          { question: "For what value of c does cx - y = 2 and 6x - 2y = 4 have infinitely many solutions?", options: ["3", "-3", "-12", "No value"], correct: "A", section: "important", explanation: "c/6 = -1/-2 = 2/4 = 1/2 ⇒ c = 3." },
-          { question: "The line x = 3 is geometrically parallel to:", options: ["The y-axis", "The x-axis", "The origin", "The line y = 3"], correct: "A", section: "important", explanation: "x = 3 is a vertical line running parallel to the vertical y-axis." }
         ];
       }
       if (num === '5' || clean.includes('arithmetic progression')) {
@@ -300,21 +281,6 @@
           { question: "Exercise 5.3 Q20: In a potato race, a bucket is placed at the starting point, which is 5 m from the first potato, and the other potatoes are placed 3 m apart in a straight line. There are ten potatoes in the line (see Fig. 5.6). A competitor starts from the bucket, picks up the nearest potato, runs back with it, drops it in the bucket, runs back to pick up the next potato, runs to the bucket to drop it in, and she continues in the same way until all the potatoes are in the bucket. What is the total distance the competitor has to run?", options: ["370 m", "340 m", "360 m", "380 m"], correct: "A", section: "exercise", explanation: "Round-trip distances for the 10 potatoes form the AP: 10, 16, 22, 28, ... (a = 10, d = 6, n = 10). Total distance S₁₀ = (10/2)[2(10) + 9(6)] = 5(20 + 54) = 370 m." },
 
           // --- Important Chapter Practice & Worked Examples (Pro 20/30/50 Mode) ---
-          { question: "The 10th term of the AP: 2, 7, 12, ... is:", options: ["47", "52", "42", "50"], correct: "A", section: "important", explanation: "an = a + (n - 1)d = 2 + 9(5) = 47." },
-          { question: "In an AP, if d = -4, n = 7, an = 4, then the first term a is:", options: ["28", "6", "7", "20"], correct: "A", section: "important", explanation: "4 = a + 6(-4) ⇒ a = 4 + 24 = 28." },
-          { question: "If the common difference of an AP is 5, then a18 - a13 is:", options: ["25", "5", "20", "30"], correct: "A", section: "important", explanation: "a18 - a13 = 5d = 5(5) = 25." },
-          { question: "The sum of the first 16 terms of the AP: 10, 6, 2, ... is:", options: ["-320", "320", "-352", "-400"], correct: "A", section: "important", explanation: "S16 = 16/2[20 + 15(-4)] = 8[20 - 60] = -320." },
-          { question: "The number of terms in the AP: 7, 13, 19, ..., 205 is:", options: ["34", "33", "35", "36"], correct: "A", section: "important", explanation: "205 = 7 + (n - 1)(6) ⇒ 198 = 6(n - 1) ⇒ n = 34." },
-          { question: "Which term of the AP: 21, 18, 15, ... is 0?", options: ["8th term", "7th term", "9th term", "10th term"], correct: "A", section: "important", explanation: "0 = 21 + (n - 1)(-3) ⇒ 3(n - 1) = 21 ⇒ n = 8." },
-          { question: "If 4, x1, x2, x3, 28 are in AP, then x3 is:", options: ["22", "19", "23", "24"], correct: "A", section: "important", explanation: "4 + 4d = 28 ⇒ d = 6. x3 = 4 + 3(6) = 22." },
-          { question: "If Sn = 3n² + 5n for an AP, then its common difference is:", options: ["6", "3", "2", "5"], correct: "A", section: "important", explanation: "Common difference d = 2 × (coefficient of n²) = 2 × 3 = 6." },
-          { question: "The 11th term from the last term of 10, 7, 4, ..., -62 is:", options: ["-32", "-16", "-40", "0"], correct: "A", section: "important", explanation: "Reverse AP: a = -62, d = 3. an = -62 + 10(3) = -32." },
-          { question: "The sum of all two-digit odd positive numbers is:", options: ["2475", "2530", "4900", "5050"], correct: "A", section: "important", explanation: "AP: 11, 13, ..., 99 (n = 45). S = 45/2(11 + 99) = 2475." },
-          { question: "If 7 times the 7th term equals 11 times the 11th term of an AP, then the 18th term is:", options: ["0", "1", "18", "77"], correct: "A", section: "important", explanation: "7(a + 6d) = 11(a + 10d) ⇒ 4a + 68d = 0 ⇒ a + 17d = 0." },
-          { question: "The sum of the first 15 multiples of 8 is:", options: ["960", "1000", "920", "880"], correct: "A", section: "important", explanation: "S15 = 15/2[16 + 14(8)] = 15/2(128) = 960." },
-          { question: "If k, 2k - 1, and 2k + 1 are consecutive terms of an AP, then k is:", options: ["3", "2", "-3", "1"], correct: "A", section: "important", explanation: "2(2k - 1) = k + 2k + 1 ⇒ 4k - 2 = 3k + 1 ⇒ k = 3." },
-          { question: "The famous formula Sn = n(n + 1)/2 gives the sum of first n:", options: ["Natural numbers", "Odd numbers", "Even numbers", "Prime numbers"], correct: "A", section: "important", explanation: "Sum of first n consecutive natural numbers 1 + 2 + ... + n is n(n + 1)/2." },
-          { question: "In an AP, if an = 3 - 4n, then its common difference is:", options: ["-4", "3", "4", "-1"], correct: "A", section: "important", explanation: "Coefficient of n in the general nth term is always the common difference, d = -4." }
         ];
       }
       if (num === '4' || clean.includes('quadratic equation')) {
@@ -350,9 +316,6 @@
           { question: "Exercise 4.3 Q4: Is the following situation possible? The sum of the ages of two friends is 20 years. Four years ago, the product of their ages in years was 48:", options: ["No, because discriminant D = -112 < 0", "Yes, ages are 12 and 8 years", "Yes, ages are 14 and 6 years", "Yes, ages are 10 and 10 years"], correct: "A", section: "exercise", explanation: "(x - 4)(16 - x) = 48 ⇒ x² - 20x + 112 = 0. D = (-20)² - 4(1)(112) = 400 - 448 = -48 < 0 (no real roots)." },
           { question: "Exercise 4.3 Q5: Is it possible to design a rectangular park of perimeter 80 m and area 400 m²? If so, find its length and breadth:", options: ["Yes; length = 20 m, breadth = 20 m", "No, D < 0", "Yes; length = 25 m, breadth = 15 m", "Yes; length = 30 m, breadth = 10 m"], correct: "A", section: "exercise", explanation: "l + b = 40 and lb = 400 ⇒ x(40 - x) = 400 ⇒ x² - 40x + 400 = 0 ⇒ (x - 20)² = 0 ⇒ length = 20 m, breadth = 20 m." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "If one root of 2x² + kx - 6 = 0 is 2, then k is:", options: ["-1", "1", "2", "-2"], correct: "A", section: "important", explanation: "2(2)² + k(2) - 6 = 0 ⇒ 8 + 2k - 6 = 0 ⇒ 2k = -2 ⇒ k = -1." },
-          { question: "The quadratic formula for ax² + bx + c = 0 is x = :", options: ["(-b ± √(b² - 4ac)) / (2a)", "(b ± √(b² - 4ac)) / (2a)", "(-b ± √(b² + 4ac)) / (2a)", "(-b ± √(b² - 2ac)) / a"], correct: "A", section: "important", explanation: "Standard Sridharacharya quadratic formula: x = (-b ± √(b² - 4ac)) / (2a)." },
-          { question: "If the equation x² - kx + 9 = 0 has equal roots, the values of k are:", options: ["±6", "±3", "±9", "±18"], correct: "A", section: "important", explanation: "D = k² - 36 = 0 ⇒ k = ±6." }
         ];
       }
       if (num === '6' || clean.includes('triangle')) {
@@ -380,14 +343,6 @@
           { question: "Exercise 6.3 Q15: A vertical pole of length 6 m casts a shadow 4 m long on the ground and at the same time a tower casts a shadow 28 m long. Find the height of the tower:", options: ["42 m", "28 m", "14 m", "56 m"], correct: "A", section: "exercise", explanation: "By AA similarity of the sun-shadow right triangles, h / 28 = 6 / 4 ⇒ h = 42 m." },
           { question: "Exercise 6.3 Q16: If AD and PM are medians of triangles ABC and PQR respectively, where △ABC ~ △PQR, then AB / PQ is equal to:", options: ["AD / PM", "BC / PM", "AD / QR", "AC / PM"], correct: "A", section: "exercise", explanation: "Since △ABC ~ △PQR, ∠B = ∠Q and AB/PQ = BC/QR = (2BD)/(2QM) = BD/QM. Thus △ABD ~ △PQM (SAS) ⇒ AB/PQ = AD/PM." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "If △ABC ~ △PQR with BC / QR = 1/3, then area(△PQR) / area(△ABC) is:", options: ["9", "3", "1/3", "1/9"], correct: "A", section: "important", explanation: "Ratio of areas of similar triangles equals square of ratio of corresponding sides: 3² = 9." },
-          { question: "Sides of two similar triangles are in ratio 4:9. Areas of these triangles are in ratio:", options: ["16:81", "2:3", "81:16", "4:9"], correct: "A", section: "important", explanation: "(4/9)² = 16/81." },
-          { question: "In △ABC, AB = 6√3 cm, AC = 12 cm, BC = 6 cm. The angle ∠B is:", options: ["90°", "120°", "60°", "45°"], correct: "A", section: "important", explanation: "AB² + BC² = 108 + 36 = 144 = AC². By converse of Pythagoras theorem, ∠B = 90°." },
-          { question: "If in △ABC and △PQR, AB/QR = BC/PR = CA/PQ, then:", options: ["△PQR ~ △CAB", "△PQR ~ △ABC", "△CBA ~ △PQR", "△BCA ~ △PQR"], correct: "A", section: "important", explanation: "Corresponding vertices: A ↔ Q, B ↔ R, C ↔ P. Hence △PQR ~ △CAB." },
-          { question: "Trapezium ABCD has AB ∥ DC and AB = 2CD. Ratio of areas of △AOB and △COD is:", options: ["4:1", "1:4", "2:1", "1:2"], correct: "A", section: "important", explanation: "(AB / CD)² = (2/1)² = 4:1." },
-          { question: "In an equilateral triangle of side 2a, the length of each altitude is:", options: ["a√3", "2a√3", "a√3 / 2", "3a"], correct: "A", section: "important", explanation: "Altitude = (√3 / 2) × side = (√3 / 2) × 2a = a√3." },
-          { question: "Perimeter of two similar triangles △ABC and △PQR are 36 cm and 24 cm. If PQ = 10 cm, AB is:", options: ["15 cm", "12 cm", "14 cm", "16 cm"], correct: "A", section: "important", explanation: "AB / PQ = 36 / 24 = 3/2 ⇒ AB = 15 cm." },
-          { question: "If △ABC ~ △EDF and △ABC is not similar to △DEF, then which is true?", options: ["BC · EF = AC · FD", "AB · EF = AC · DE", "BC · DE = AB · EF", "BC · DE = AB · FD"], correct: "A", section: "important", explanation: "From similarity △ABC ~ △EDF: BC/DF = AC/EF ⇒ BC · EF = AC · DF." }
         ];
       }
       if (num === '7' || clean.includes('coordinate geometry')) {
@@ -414,9 +369,6 @@
           { question: "Exercise 7.2 Q9: Find the coordinates of the points which divide the line segment joining A(-2, 2) and B(2, 8) into four equal parts:", options: ["(-1, 7/2), (0, 5), (1, 13/2)", "(-1, 3), (0, 5), (1, 7)", "(-1, 7/2), (0, 4), (1, 13/2)", "(0, 5) only"], correct: "A", section: "exercise", explanation: "Mid-point of AB is P₂(0, 5). Mid-point of AP₂ is P₁(-1, 7/2). Mid-point of P₂B is P₃(1, 13/2)." },
           { question: "Exercise 7.2 Q10: Find the area of a rhombus if its vertices are (3, 0), (4, 5), (-1, 4) and (-2, -1) taken in order:", options: ["24 sq. units", "12 sq. units", "48 sq. units", "36 sq. units"], correct: "A", section: "exercise", explanation: "Diagonal d₁ = √((3 - (-1))² + (0 - 4)²) = 4√2. Diagonal d₂ = √((4 - (-2))² + (5 - (-1))²) = 6√2. Area = (1/2) × 4√2 × 6√2 = 24 sq. units." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "The distance of the point P(-6, 8) from the origin is:", options: ["10 units", "8 units", "6 units", "14 units"], correct: "A", section: "important", explanation: "d = √((-6)² + 8²) = √(36 + 64) = 10." },
-          { question: "The ratio in which the y-axis divides the line segment joining (5, -6) and (-1, -4) is:", options: ["5:1", "1:5", "2:3", "3:2"], correct: "A", section: "important", explanation: "On y-axis, x = 0. Using section formula: (k(-1) + 1(5))/(k + 1) = 0 ⇒ k = 5, ratio is 5:1." },
-          { question: "The centroid of the triangle with vertices (3, -5), (-7, 4), and (10, -2) is:", options: ["(2, -1)", "(1, -1)", "(3, -2)", "(2, 0)"], correct: "A", section: "important", explanation: "G = ((3 - 7 + 10)/3, (-5 + 4 - 2)/3) = (6/3, -3/3) = (2, -1)." }
         ];
       }
       if (num === '8' || clean.includes('trigonometry') && !clean.includes('application')) {
@@ -448,9 +400,6 @@
           { question: "Exercise 8.3 Q3(iii): Choose the correct option: (sec A + tan A)(1 - sin A) =", options: ["cos A", "sec A", "sin A", "cosec A"], correct: "A", section: "exercise", explanation: "((1 + sin A)/cos A)(1 - sin A) = (1 - sin² A)/cos A = cos² A / cos A = cos A." },
           { question: "Exercise 8.3 Q3(iv): Choose the correct option: (1 + tan² A) / (1 + cot² A) =", options: ["tan² A", "sec² A", "-1", "cot² A"], correct: "A", section: "exercise", explanation: "sec² A / cosec² A = (1/cos² A) / (1/sin² A) = sin² A / cos² A = tan² A." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "If sin A - cos A = 0, then the value of sin⁴ A + cos⁴ A is:", options: ["1/2", "1", "3/4", "1/4"], correct: "A", section: "important", explanation: "sin A = cos A ⇒ A = 45°. (1/√2)⁴ + (1/√2)⁴ = 1/4 + 1/4 = 1/2." },
-          { question: "The value of tan 1° · tan 2° · tan 3° ... tan 89° is:", options: ["1", "0", "∞", "1/2"], correct: "A", section: "important", explanation: "Pairing tan θ · tan(90° - θ) = tan θ · cot θ = 1 leaves tan 45° = 1, product is 1." },
-          { question: "If sec θ + tan θ = x, then sec θ - tan θ is:", options: ["1/x", "-x", "x²", "1/x²"], correct: "A", section: "important", explanation: "sec² θ - tan² θ = 1 ⇒ (sec θ + tan θ)(sec θ - tan θ) = 1 ⇒ sec θ - tan θ = 1/x." }
         ];
       }
       if (num === '9' || clean.includes('application of trigonometry') || clean.includes('height and distance')) {
@@ -472,9 +421,6 @@
           { question: "Exercise 9.1 Q14: A 1.2 m tall girl spots a balloon moving with the wind in a horizontal line at a height of 88.2 m from the ground. The angle of elevation of the balloon from the eyes of the girl at any instant is 60°. After some time, the angle of elevation reduces to 30°. Find the distance travelled by the balloon during the interval:", options: ["58√3 m", "87√3 m", "29√3 m", "58 m"], correct: "A", section: "exercise", explanation: "Effective height = 88.2 - 1.2 = 87 m. Distance = 87(cot 30° - cot 60°) = 87(√3 - 1/√3) = 87 × 2/√3 = 58√3 m." },
           { question: "Exercise 9.1 Q15: A straight highway leads to the foot of a tower. A man standing at the top of the tower observes a car at an angle of depression of 30°, which is approaching the foot of the tower with a uniform speed. Six seconds later, the angle of depression of the car is found to be 60°. Find the time taken by the car to reach the foot of the tower from this point:", options: ["3 seconds", "6 seconds", "4 seconds", "2 seconds"], correct: "A", section: "exercise", explanation: "d₁ = h√3, d₂ = h/√3. Distance covered in 6 s = h√3 - h/√3 = 2h/√3. Remaining distance h/√3 is half of 2h/√3, taking 6 / 2 = 3 seconds." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "A tower stands vertically on ground. From a point 15 m away from foot, angle of elevation is 60°. Tower height is:", options: ["15√3 m", "15 m", "15/√3 m", "30 m"], correct: "A", section: "important", explanation: "tan 60° = h / 15 ⇒ √3 = h / 15 ⇒ h = 15√3 m." },
-          { question: "If the length of shadow of a pole equals its height, the sun's elevation angle is:", options: ["45°", "30°", "60°", "90°"], correct: "A", section: "important", explanation: "tan θ = height / shadow = 1 ⇒ θ = 45°." },
-          { question: "A ladder 15 m long touches the top of a vertical wall. If it makes an angle of 60° with wall, height of wall is:", options: ["7.5 m", "15√3 m", "15 m", "7.5√3 m"], correct: "A", section: "important", explanation: "cos 60° = h / 15 ⇒ 1/2 = h / 15 ⇒ h = 7.5 m." }
         ];
       }
       if (num === '10' || clean.includes('circle') && !clean.includes('area')) {
@@ -500,8 +446,6 @@
           { question: "Exercise 10.2 Q12: A triangle ABC is drawn to circumscribe a circle of radius 4 cm such that the segments BD and DC into which BC is divided by the point of contact D are of lengths 8 cm and 6 cm respectively (Fig. 10.14). Find the sides AB and AC:", options: ["AB = 15 cm, AC = 13 cm", "AB = 14 cm, AC = 12 cm", "AB = 16 cm, AC = 14 cm", "AB = 13 cm, AC = 15 cm"], correct: "A", section: "exercise", explanation: "Let AF = AE = x. Semi-perimeter s = x + 14. Area = √((x+14)·x·8·6) = 4(x + 14) ⇒ 48x = 16(x + 14) ⇒ x = 7 cm. Thus AB = 8 + 7 = 15 cm, AC = 6 + 7 = 13 cm." },
           { question: "Exercise 10.2 Q13: Opposite sides of a quadrilateral circumscribing a circle subtend __________ angles at the centre of the circle.", options: ["supplementary (180°)", "complementary (90°)", "equal", "right"], correct: "A", section: "exercise", explanation: "Centre lines to vertices bisect the angles at the points of contact, so ∠AOB + ∠COD = 360° / 2 = 180° (supplementary)." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "The number of tangents that can be drawn from an external point to a circle is:", options: ["2", "1", "Infinite", "0"], correct: "A", section: "important", explanation: "Exactly two distinct tangents can be drawn to a circle from any external point." },
-          { question: "If two tangents inclined at an angle of 60° are drawn to a circle of radius 3 cm, the length of each tangent is:", options: ["3√3 cm", "3 cm", "6 cm", "3/√3 cm"], correct: "A", section: "important", explanation: "Half angle = 30°. tan 30° = r / L ⇒ 1/√3 = 3 / L ⇒ L = 3√3 cm." }
         ];
       }
       if (clean.includes('construction') || (num === '11' && !clean.includes('area'))) {
@@ -518,8 +462,6 @@
           { question: "Exercise 11.2 Q2: Construct a tangent to a circle of radius 4 cm from a point on the concentric circle of radius 6 cm and measure its length:", options: ["2√5 cm (≈ 4.47 cm)", "5 cm", "2√13 cm", "3 cm"], correct: "A", section: "exercise", explanation: "By Pythagoras theorem: L = √(6² - 4²) = √(36 - 16) = √20 = 2√5 ≈ 4.47 cm." },
           { question: "Exercise 11.2 Q4: Draw a pair of tangents to a circle of radius 5 cm which are inclined to each other at an angle of 60°. What angle should be constructed between the two radii at the centre?", options: ["120°", "60°", "90°", "30°"], correct: "A", section: "exercise", explanation: "Angle between radii = 180° - 60° = 120°." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "To divide a line segment AB in the ratio 3:5, first a ray AX is drawn such that ∠BAX is an acute angle and then points A1, A2, A3, ... are located at equal distances on ray AX. The minimum number of points is:", options: ["8", "5", "3", "15"], correct: "A", section: "important", explanation: "The minimum number of points required is m + n = 3 + 5 = 8." },
-          { question: "To divide a line segment AB in the ratio 4:7, the line segment joining which point on ray AX to B is drawn?", options: ["A11", "A4", "A7", "A28"], correct: "A", section: "important", explanation: "Points are marked A1 to A11 (4 + 7 = 11). Endpoint B is joined to the final point A11." }
         ];
       }
       if (clean.includes('area related to circle') || num === '12' || (num === '11' && clean.includes('area'))) {
@@ -541,8 +483,6 @@
           { question: "Exercise 12.2 Q11: A car has two wipers which do not overlap. Each wiper has a blade of length 25 cm sweeping through an angle of 115°. Find the total area cleaned at each sweep of the blades:", options: ["158125/126 cm²", "158125/252 cm²", "1250 cm²", "625π cm²"], correct: "A", section: "exercise", explanation: "Total area = 2 × (115°/360°) × (22/7) × 25² = 158125/126 cm²." },
           { question: "Exercise 12.2 Q14: Tick the correct answer: Area of a sector of angle p (in degrees) of a circle with radius R is:", options: ["(p / 720) × 2πR²", "(p / 180) × 2πR", "(p / 180) × πR²", "(p / 360) × 2πR"], correct: "A", section: "exercise", explanation: "(p / 360) × πR² = (p / 720) × 2πR²." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "If a wire is bent into the shape of a square, area is 81 cm². If bent into a circle, its area is:", options: ["103.09 cm²", "81 cm²", "90 cm²", "121 cm²"], correct: "A", section: "important", explanation: "Perimeter = 4 × 9 = 36 cm = 2πr ⇒ r = 18/π. Area = πr² = 324/π ≈ 103.09 cm²." },
-          { question: "If the circumference of a circle increases from 2π to 4π, then its area becomes:", options: ["Four times", "Double", "Half", "Eight times"], correct: "A", section: "important", explanation: "Radius doubles from 1 to 2, so area πr² increases by 2² = 4 times." }
         ];
       }
       if (clean.includes('surface area') || clean.includes('volume') || num === '13' || (num === '12' && clean.includes('surface'))) {
@@ -564,9 +504,6 @@
           { question: "Exercise 13.2 Q5: A vessel is in the form of an inverted cone. Its height is 8 cm and the radius of its top, which is open, is 5 cm. It is filled with water up to the brim. When lead shots, each of which is a sphere of radius 0.5 cm are dropped into the vessel, one-fourth of the water flows out. Find the number of lead shots dropped in the vessel:", options: ["100", "50", "150", "200"], correct: "A", section: "exercise", explanation: "Water displaced = (1/4) × (1/3)π(5²)(8) = (50/3)π cm³. Volume of 1 lead shot = (4/3)π(0.5)³ = (1/6)π cm³. Number of shots = (50/3) / (1/6) = 100." },
           { question: "Exercise 13.2 Q6: A solid iron pole consists of a cylinder of height 220 cm and base diameter 24 cm, which is surmounted by another cylinder of height 60 cm and radius 8 cm. Find the mass of the pole, given that 1 cm³ of iron has approximately 8g mass (Use π = 3.14):", options: ["892.26 kg", "800 kg", "950.5 kg", "750.4 kg"], correct: "A", section: "exercise", explanation: "V = 3.14(12² × 220 + 8² × 60) = 3.14(31680 + 3840) = 111532.8 cm³. Mass = 111532.8 × 8 g = 892.2624 kg." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "A solid sphere of radius r is melted into a cone of height 4r. The radius of the base of the cone is:", options: ["r", "2r", "r/2", "4r"], correct: "A", section: "important", explanation: "(4/3) π r³ = (1/3) π R² (4r) ⇒ 4r³ = 4r R² ⇒ R² = r² ⇒ R = r." },
-          { question: "The total surface area of a solid hemisphere of radius r is:", options: ["3πr²", "2πr²", "4πr²", "πr²"], correct: "A", section: "important", explanation: "TSA = Curved surface (2πr²) + Flat base (πr²) = 3πr²." },
-          { question: "Slant height l of a cone having radius r and height h is given by:", options: ["√(r² + h²)", "r + h", "√(r² - h²)", "r² + h²"], correct: "A", section: "important", explanation: "By the Pythagorean theorem applied to the axial right triangle: l = √(r² + h²)." }
         ];
       }
       if (clean.includes('statistic') || (num === '14' && !clean.includes('probability')) || (num === '13' && clean.includes('stat'))) {
@@ -717,9 +654,6 @@
             explanation: "n/2 = 15. Cumulative frequencies: 2, 5, 13, 19, 25, 28, 30. Median class = 55–60 (l = 55, cf = 13, f = 6, h = 5). Median = 55 + ((15 - 13)/6) × 5 = 56.67 kg."
           },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "The empirical relationship between the three measures of central tendency is:", options: ["Mode = 3 Median - 2 Mean", "Mode = 2 Median - 3 Mean", "Median = 3 Mode - 2 Mean", "Mean = 3 Median - 2 Mode"], correct: "A", section: "important", explanation: "Standard empirical relation: Mode = 3 Median - 2 Mean." },
-          { question: "The class mark of the class interval 10 - 25 is:", options: ["17.5", "15", "20", "35"], correct: "A", section: "important", explanation: "Class mark = (Upper limit + Lower limit) / 2 = (25 + 10) / 2 = 17.5." },
-          { question: "The abscissa of the point of intersection of the 'less than type' and 'more than type' ogives gives the:", options: ["Median", "Mean", "Mode", "Variance"], correct: "A", section: "important", explanation: "The x-coordinate (abscissa) where both ogives intersect represents the median." }
         ];
       }
       if (clean.includes('probability') || num === '15' || (num === '14' && clean.includes('prob'))) {
@@ -757,8 +691,6 @@
           { question: "Exercise 15.1 Q23: A game consists of tossing a one rupee coin 3 times and noting its outcome each time. Hanif wins if all the tosses give the same result (three heads or three tails), and loses otherwise. Calculate the probability that Hanif will lose the game:", options: ["3/4", "1/4", "1/2", "7/8"], correct: "A", section: "exercise", explanation: "Total outcomes = 8. Winning outcomes {HHH, TTT} = 2. Losing outcomes = 8 - 2 = 6. P(lose) = 6/8 = 3/4." },
           { question: "Exercise 15.1 Q24: A die is thrown twice. What is the probability that (i) 5 will not come up either time? (ii) 5 will come up at least once?", options: ["(i) 25/36, (ii) 11/36", "(i) 11/36, (ii) 25/36", "(i) 5/6, (ii) 1/6", "(i) 35/36, (ii) 1/36"], correct: "A", section: "exercise", explanation: "Total outcomes = 36. Outcomes with 5 at least once = 11. P(no 5 either time) = 25/36; P(5 at least once) = 11/36." },
           // --- Important Chapter Practice (Pro 20/30/50 Mode) ---
-          { question: "Two coins are tossed simultaneously. The probability of getting at least one head is:", options: ["3/4", "1/2", "1/4", "1"], correct: "A", section: "important", explanation: "Outcomes: {HH, HT, TH, TT}. At least one head: {HH, HT, TH} = 3 outcomes. P = 3/4." },
-          { question: "The probability of getting 53 Sundays in a leap year is:", options: ["2/7", "1/7", "3/7", "53/366"], correct: "A", section: "important", explanation: "A leap year has 366 days = 52 weeks + 2 extra days. 2 favourable pairs (Sat-Sun, Sun-Mon) out of 7 → P = 2/7." }
         ];
       }
     }
@@ -1734,6 +1666,14 @@
   const uploadedSourceStoreName = 'sources';
   const pageParams = new URLSearchParams(location.search ? location.search : (location.hash.includes('?') ? location.hash.slice(location.hash.indexOf('?')) : (location.hash.startsWith('#') ? location.hash.slice(1) : '')));
   const isNative = /OrbitLearnAndroid/i.test(navigator.userAgent);
+  // Test-only shortcuts (fake Pro activation, developer mode, preview screens that unlock content)
+  // must never work on the live site or in a release APK.
+  const isTestEnvironment = ['localhost', '127.0.0.1'].includes(location.hostname) || /OrbitLearnDebug/.test(navigator.userAgent);
+  if (!isTestEnvironment) {
+    // The preview harness (?screen=admin, ?selftest, ?live_test=1, ...) skips login, installs a test profile
+    // and can grant the admin role or Pro. Ignore those parameters outside local previews and debug APKs.
+    ['screen', 'selftest', 'live_test', 'adminSubject', 'role'].forEach(name => pageParams.delete(name));
+  }
   if (isNative) document.body.classList.add('native-app');
 
   const SUBJECTS = {
@@ -1904,108 +1844,78 @@
   applyGlobalQuestionUpdates();
   let deferredInstallPrompt = null;
 
-  const ENABLE_PAYMENTS = Boolean(window.ORBIT_CONFIG?.ENABLE_PAYMENTS);
+  // ?payments=1 previews the paid paywall locally; production follows config.js only.
+  const ENABLE_PAYMENTS = Boolean(window.ORBIT_CONFIG?.ENABLE_PAYMENTS) || (isTestEnvironment && pageParams.get('payments') === '1');
   const LAUNCH_TRIAL_DAYS = 3;
-  const LAUNCH_BONUS_DAYS = 2;
+  const PREVIEW_TRIAL_KEY = 'orbitPreviewLaunchTrial';
 
-  function launchTrialStorageKey(email) {
-    const id = String(email || state.profile?.email || activeUserEmailCache || 'guest').trim().toLowerCase() || 'guest';
-    return `orbitLaunchTrial:${id}`;
-  }
-
-  function ensureLaunchTrial(profile) {
-    if (!profile) return null;
-    const key = launchTrialStorageKey(profile.email);
-    let stored = null;
-    try { stored = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) {}
-
-    const existingEndsAt = profile.trialEndsAt || stored?.trialEndsAt || null;
-    if (existingEndsAt && !Number.isNaN(new Date(existingEndsAt).getTime())) {
-      profile.plan = profile.plan || stored?.plan || 'launch_trial';
-      profile.trialEndsAt = existingEndsAt;
-      if (stored?.bonusGranted) profile.waitlistBonusGranted = true;
-      return { plan: profile.plan, trialEndsAt: profile.trialEndsAt, bonusGranted: Boolean(profile.waitlistBonusGranted) };
+  // The Launch Pass (3 free days, +2 for joining the waitlist) is granted and timed by the server
+  // (orbitBilling /trial), once per account, and reported with the rest of the entitlement. Only the local
+  // preview (test environments without a cloud sign-in) simulates it in the browser.
+  function previewTrialRecord() {
+    if (!isTestEnvironment || cloud?.isAuthenticated?.()) return null;
+    let record = null;
+    try { record = JSON.parse(localStorage.getItem(PREVIEW_TRIAL_KEY) || 'null'); } catch (_) {}
+    if (!record?.endsAt) {
+      record = { endsAt: new Date(Date.now() + LAUNCH_TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString(), bonusGranted: false };
+      try { localStorage.setItem(PREVIEW_TRIAL_KEY, JSON.stringify(record)); } catch (_) {}
     }
-
-    const trialEndsAt = new Date(Date.now() + LAUNCH_TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
-    profile.plan = 'launch_trial';
-    profile.trialEndsAt = trialEndsAt;
-    const record = { plan: 'launch_trial', trialEndsAt, grantedAt: new Date().toISOString(), bonusGranted: false };
-    try { localStorage.setItem(key, JSON.stringify(record)); } catch (_) {}
-    saveProfile();
     return record;
   }
 
   function getLaunchTrialStatus() {
-    const profile = state.profile;
-    const key = launchTrialStorageKey(profile?.email);
-    let stored = null;
-    try { stored = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) {}
-    const trialEndsAt = profile?.trialEndsAt || stored?.trialEndsAt || null;
-    const bonusGranted = Boolean(profile?.waitlistBonusGranted || stored?.bonusGranted);
+    const serverTrial = state.paymentEntitlement?.trial;
+    const preview = serverTrial ? null : previewTrialRecord();
+    const trialEndsAt = serverTrial?.endsAt || preview?.endsAt || null;
+    const bonusGranted = Boolean(serverTrial?.bonusGranted || preview?.bonusGranted);
     if (!trialEndsAt) {
       return { hasTrial: false, isTrialActive: false, isTrialExpired: false, daysLeft: 0, trialEndsAt: null, bonusGranted };
     }
-    const endMs = new Date(trialEndsAt).getTime();
-    const diffMs = endMs - Date.now();
-    const isTrialActive = !Number.isNaN(endMs) && diffMs > 0;
-    const daysLeft = isTrialActive ? Math.max(1, Math.ceil(diffMs / (24 * 60 * 60 * 1000))) : 0;
+    const diffMs = new Date(trialEndsAt).getTime() - Date.now();
+    const isTrialActive = diffMs > 0 && pageParams.get('trial_expired') !== '1';
     return {
       hasTrial: true,
       isTrialActive,
       isTrialExpired: !isTrialActive,
-      daysLeft,
+      daysLeft: isTrialActive ? Math.max(1, Math.ceil(diffMs / (24 * 60 * 60 * 1000))) : 0,
       trialEndsAt,
-      plan: profile?.plan || stored?.plan || 'launch_trial',
+      plan: 'launch_trial',
       bonusGranted
     };
   }
 
-  function grantWaitlistBonusDays(contact, feedback = '') {
-    const email = state.profile?.email || activeUserEmailCache || 'guest';
-    const key = launchTrialStorageKey(email);
-    const cur = getLaunchTrialStatus();
-    let newEndsAt = cur.trialEndsAt;
-    let grantedBonus = false;
+  /** True only for a paid subscription confirmed by the server (not the Launch Pass). */
+  function hasPaidPro() {
+    return state.paymentEntitlement?.paidActive === true || Boolean(readLocalTestEntitlement()?.active);
+  }
 
-    if (!cur.bonusGranted) {
-      const baseMs = Math.max(Date.now(), cur.trialEndsAt ? new Date(cur.trialEndsAt).getTime() : Date.now());
-      newEndsAt = new Date(baseMs + LAUNCH_BONUS_DAYS * 24 * 60 * 60 * 1000).toISOString();
-      grantedBonus = true;
-    }
-
-    if (state.profile) {
-      state.profile.plan = 'launch_trial';
-      state.profile.trialEndsAt = newEndsAt;
-      state.profile.waitlistBonusGranted = true;
-      saveProfile();
-    }
-
+  function saveWaitlistContact(contact, feedback) {
     try {
-      localStorage.setItem(key, JSON.stringify({
-        plan: 'launch_trial',
-        trialEndsAt: newEndsAt,
-        bonusGranted: true,
-        waitlistContact: contact,
-        updatedAt: new Date().toISOString()
-      }));
       const list = JSON.parse(localStorage.getItem('orbitProWaitlist') || '[]');
       const entries = Array.isArray(list) ? list : [];
-      entries.unshift({
-        contact,
-        feedback,
-        email,
-        name: state.profile?.name || 'Student',
-        grade: state.profile?.grade || '10',
-        submittedAt: new Date().toISOString()
-      });
+      entries.unshift({ contact, feedback, email: state.profile?.email || activeUserEmailCache || 'guest', name: state.profile?.name || 'Student', grade: state.profile?.grade || '10', submittedAt: new Date().toISOString() });
       localStorage.setItem('orbitProWaitlist', JSON.stringify(entries.slice(0, 50)));
     } catch (_) {}
+  }
 
-    return { grantedBonus, trialEndsAt: newEndsAt };
+  async function grantWaitlistBonusDays(contact, feedback = '') {
+    saveWaitlistContact(contact, feedback);
+    if (cloud?.isAuthenticated?.() && cloud.claimWaitlistBonus) {
+      const result = await cloud.claimWaitlistBonus();
+      applyEntitlement(result);
+      return { grantedBonus: Boolean(result.granted) };
+    }
+    const preview = previewTrialRecord();
+    if (!preview) throw new Error('Please sign in again to claim your bonus days.');
+    if (preview.bonusGranted) return { grantedBonus: false };
+    const base = Math.max(Date.now(), new Date(preview.endsAt).getTime());
+    const record = { endsAt: new Date(base + LAUNCH_BONUS_DAYS * 24 * 60 * 60 * 1000).toISOString(), bonusGranted: true };
+    try { localStorage.setItem(PREVIEW_TRIAL_KEY, JSON.stringify(record)); } catch (_) {}
+    return { grantedBonus: true };
   }
 
   function readLocalTestEntitlement() {
+    if (!isTestEnvironment) return null;
     try {
       const raw = JSON.parse(localStorage.getItem('orbitLiveTestEntitlement') || 'null');
       if (raw && raw.active === true) return raw;
@@ -2014,11 +1924,11 @@
   }
 
   function hasProAccess() {
+    if (hasPaidPro()) return true;
     if (pageParams.get('trial_expired') === '1') return false;
     return state.paymentEntitlement?.active === true ||
-      Boolean(readLocalTestEntitlement()?.active) ||
       getLaunchTrialStatus().isTrialActive ||
-      (['localhost', '127.0.0.1'].includes(location.hostname) && pageParams.get('screen') === 'choice_unlocked');
+      (isTestEnvironment && pageParams.get('screen') === 'choice_unlocked');
   }
   window.getOrbitLaunchTrialStatus = getLaunchTrialStatus;
 
@@ -2362,8 +2272,8 @@
   }
 
   function enterApp() {
-    state.paymentEntitlement = { active: false };
-    ensureLaunchTrial(state.profile);
+    state.paymentEntitlement = { active: false, loading: true };
+    try { Object.keys(localStorage).filter(key => key.startsWith('orbitLaunchTrial:')).forEach(key => localStorage.removeItem(key)); } catch (_) {}
     document.body.classList.remove('auth-pending');
     $$('.role-admin').forEach(element => element.classList.toggle('hidden', state.role !== 'admin' && state.role !== 'reviewer'));
     renderProfile();
@@ -2389,40 +2299,43 @@
     } catch (_) { /* Local progress remains available while offline. */ }
   }
 
+  /** Stores the server's entitlement summary and refreshes everything that depends on Pro. */
+  function applyEntitlement(entitlement) {
+    const wasPro = hasProAccess();
+    state.paymentEntitlement = entitlement && typeof entitlement === 'object'
+      ? { ...entitlement, loading: false }
+      : { active: false, loading: false };
+    if (wasPro && !hasProAccess()) {
+      window.OrbitPremium?.clear(); // Pro content loaded earlier must not outlive Pro
+      state.premiumImportant = null;
+    }
+    renderProfile();
+    updateHomeSubject();
+    if (state.view === 'subject') renderSubjectView();
+    if (state.view === 'papers') renderPapersView();
+  }
+
   async function syncPaymentEntitlement() {
     if (!cloud?.enabled || !cloud.isAuthenticated() || !cloud.getBillingEntitlement) {
-      state.paymentEntitlement = { active: false };
-      renderProfile();
-      return;
+      applyEntitlement(null);
+      return state.paymentEntitlement;
     }
-
-    const billingStatus = pageParams.get('billing');
-    const checkoutSessionId = pageParams.get('session_id');
     try {
-      if (billingStatus === 'success' && checkoutSessionId) {
-        toast('Verifying your Stripe payment…');
-        state.paymentEntitlement = await cloud.verifyBillingCheckout(checkoutSessionId);
-        toast(state.paymentEntitlement.active
-          ? 'Payment confirmed. All OrbitLearn Pro packs are unlocked.'
-          : 'Payment is not confirmed yet. Refresh this page shortly.');
-      } else {
-        state.paymentEntitlement = await cloud.getBillingEntitlement();
-        if (billingStatus === 'cancelled') toast('Checkout was cancelled. No payment was taken.');
+      let entitlement = await cloud.getBillingEntitlement();
+      if (!entitlement?.trial?.granted && !entitlement?.paidActive) {
+        // New account: the server starts the 3-day Launch Pass (only ever once per account).
+        entitlement = await cloud.startBillingTrial();
+      }
+      applyEntitlement(entitlement);
+      if (isNative && ENABLE_PAYMENTS && !entitlement?.paidActive && !syncPaymentEntitlement.playChecked) {
+        syncPaymentEntitlement.playChecked = true;
+        window.setTimeout(() => restorePlayPurchases(false), 0);
       }
     } catch (error) {
-      state.paymentEntitlement = { active: false };
-      console.warn('Could not verify OrbitLearn billing status:', error);
-      if (billingStatus === 'success') toast(error.message || 'Could not verify payment. Please refresh and try again.');
+      console.warn('Could not load OrbitLearn Pro status:', error);
+      applyEntitlement(null);
     }
-
-    renderProfile();
-    if (state.view === 'subject') renderSubjectView();
-    if (billingStatus) {
-      const cleanUrl = new URL(location.href);
-      cleanUrl.searchParams.delete('billing');
-      cleanUrl.searchParams.delete('session_id');
-      history.replaceState({}, document.title, cleanUrl);
-    }
+    return state.paymentEntitlement;
   }
 
   function requestGradeChange() {
@@ -2442,6 +2355,8 @@
     stopSingleSessionWatcher();
     localStorage.removeItem('orbitProfile');
     cloud?.signOut();
+    window.OrbitPremium?.clear();
+    state.premiumImportant = null;
     state.profile = null; state.loginDraft = null; state.pendingGrade = null; state.changingGrade = false;
     state.paymentEntitlement = { active: false };
     activeUserEmailCache = 'guest';
@@ -2476,10 +2391,27 @@
     if ($('#profileBoardSelect')) $('#profileBoardSelect').value = state.profile.curriculum || 'CBSE';
     if ($('#profileClassSelect')) $('#profileClassSelect').value = String(state.profile.grade || '10');
     
+    renderPlanStatus();
+
+    renderProfileSubjectSelect();
+    renderProfileSubjectLibrary();
+    $('#todayLabel').textContent = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).toUpperCase();
+  }
+
+  // Plan card (profile), sidebar card and mobile banner: paid Pro, Launch Pass, or free.
+  function renderPlanStatus() {
+    if (!state.profile) return;
+    if (state.paymentEntitlement?.loading) {
+      if ($('#profilePlanTitle')) $('#profilePlanTitle').textContent = 'Checking your plan…';
+      if ($('#profilePlanDesc')) $('#profilePlanDesc').textContent = '';
+      if ($('#profilePlanAction')) $('#profilePlanAction').disabled = true;
+      return;
+    }
     // Dynamic Plan Card (Early Access 3-Day Launch Pass vs Paid Pro)
+    if ($('#subjectPdfBtnLabel')) $('#subjectPdfBtnLabel').textContent = canGenerateFromPdf() ? 'Generate Q&A from PDF' : 'Generate Q&A from PDF · PRO';
     const trialStatus = getLaunchTrialStatus();
-    const isPaidPro = state.paymentEntitlement?.active === true || Boolean(readLocalTestEntitlement()?.active);
-    const isLaunchPass = !isPaidPro && trialStatus.isTrialActive && pageParams.get('trial_expired') !== '1';
+    const isPaidPro = hasPaidPro();
+    const isLaunchPass = !isPaidPro && trialStatus.isTrialActive;
     const dayWord = trialStatus.daysLeft === 1 ? 'Day' : 'Days';
 
     if ($('#profilePlanCard')) {
@@ -2499,8 +2431,9 @@
       const actionBtn = $('#profilePlanAction');
       if (actionBtn) {
         if (isPaidPro) {
-          actionBtn.textContent = 'Pro access active';
-          actionBtn.disabled = true;
+          actionBtn.textContent = 'Manage subscription';
+          actionBtn.disabled = false;
+          actionBtn.onclick = () => openPro();
         } else if (isLaunchPass) {
           actionBtn.textContent = `${trialStatus.daysLeft} ${dayWord} Free Left`;
           actionBtn.disabled = false;
@@ -2516,7 +2449,7 @@
     // Dynamic Sidebar Upgrade / Launch Pass Card
     if ($('.sidebar-upgrade')) {
       const tagEl = $('.sidebar-pass-tag');
-      const strongEl = $('.sidebar-upgrade strong');
+      const strongEl = $('.sidebar-upgrade > strong');
       const pEl = $('.sidebar-upgrade p');
       const upBtn = $('.sidebar-upgrade button');
       if (isPaidPro) {
@@ -2595,9 +2528,6 @@
       if (mobileBtn) mobileBtn.textContent = 'Upgrade →';
     }
 
-    renderProfileSubjectSelect();
-    renderProfileSubjectLibrary();
-    $('#todayLabel').textContent = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).toUpperCase();
   }
 
   function renderProfileSubjectSelect() {
@@ -3424,7 +3354,10 @@
     }
     const adminBrowsePdfBtn = $('#adminBrowsePdfChoiceBtn');
     if (adminBrowsePdfBtn) {
-      adminBrowsePdfBtn.classList.toggle('hidden', !isAdmin);
+      adminBrowsePdfBtn.classList.remove('hidden');
+      adminBrowsePdfBtn.textContent = canGenerateFromPdf()
+        ? '📄 Generate Q&A from This Chapter’s PDF'
+        : '📄 Generate Q&A from This Chapter’s PDF · 🔒 PRO';
     }
 
     $('#practiceChoiceModal')?.classList.remove('hidden');
@@ -3573,12 +3506,29 @@
     });
   }
 
-  function solvePaper(paperId) {
+  // Pro papers ship as catalogue entries only (premium: true). Their questions come from Firestore,
+  // which returns them only to students with an active server-side Pro status.
+  async function loadPaperWithQuestions(paperId) {
+    const paper = window.getPastPaperById ? window.getPastPaperById(paperId) : null;
+    if (!paper || !paper.premium || (paper.questions && paper.questions.length)) return paper;
+    try {
+      const full = await window.OrbitPremium.loadPastPaper(paperId);
+      paper.questions = Array.isArray(full?.questions) ? full.questions : [];
+      return paper;
+    } catch (error) {
+      if (error.code === 'not_pro') openPro({ reason: 'papers' });
+      else toast(error.message || 'Could not load this paper. Please try again.');
+      return undefined;
+    }
+  }
+
+  async function solvePaper(paperId) {
     if (isRestrictedPastPaper(paperId)) {
       openPro({ reason: 'papers' });
       return;
     }
-    const paper = window.getPastPaperById ? window.getPastPaperById(paperId) : null;
+    const paper = await loadPaperWithQuestions(paperId);
+    if (paper === undefined) return;
     if (!paper) {
       toast('Selected exam paper could not be loaded.');
       return;
@@ -3594,12 +3544,13 @@
     toast(`Solving ${paper.title} · Step-by-step verified mode active`);
   }
 
-  function openPaperSolutions(paperId) {
+  async function openPaperSolutions(paperId) {
     if (isRestrictedPastPaper(paperId)) {
       openPro({ reason: 'papers' });
       return;
     }
-    const paper = window.getPastPaperById ? window.getPastPaperById(paperId) : null;
+    const paper = await loadPaperWithQuestions(paperId);
+    if (paper === undefined) return;
     if (!paper) {
       toast('Exam paper solutions unavailable.');
       return;
@@ -3738,6 +3689,48 @@
     }
   }
 
+  function currentPracticeChapterNumber() {
+    const topic = state.activeTopic || state.selectedChapterForPractice?.fullName || state.selectedChapterForPractice?.name || '';
+    return extractChapterNumber(topic) || inferChapterNumberFromName(topic) || state.selectedChapterForPractice?.number || null;
+  }
+
+  /**
+   * Loads this chapter's Pro "Important" questions from Firestore into memory. Returns false (and opens the
+   * Pro screen) when the server says the student has no Pro; network problems fall back to the free pool.
+   */
+  async function loadPremiumImportantForCurrentChapter() {
+    const subject = normalizeSubject(state.subject);
+    const chapterNumber = currentPracticeChapterNumber();
+    state.premiumImportant = null;
+    if (!subject || !chapterNumber || !window.OrbitPremium) return true;
+    try {
+      const questions = await window.OrbitPremium.loadImportantQuestions(subject, chapterNumber);
+      state.premiumImportant = { subject, chapterNumber: String(chapterNumber), questions };
+      return true;
+    } catch (error) {
+      if (error.code === 'not_pro' || error.code === 'signed_out') {
+        openPro({ reason: 'important' });
+        return false;
+      }
+      toast('Could not load Pro questions right now. Showing chapter practice instead.');
+      return true;
+    }
+  }
+
+  function premiumImportantQuestionsForQuiz() {
+    const loaded = state.premiumImportant;
+    const chapterNumber = currentPracticeChapterNumber();
+    if (!loaded || loaded.subject !== normalizeSubject(state.subject) || loaded.chapterNumber !== String(chapterNumber)) return [];
+    return loaded.questions.map((q, i) => ({
+      ...q,
+      section: 'important',
+      id: `pro-${window.OrbitPremium.importantSetId(loaded.subject, loaded.chapterNumber)}-q${i + 1}`,
+      grade: state.profile?.grade || '10',
+      subject: loaded.subject,
+      topic: state.activeTopic
+    }));
+  }
+
   function startQuiz(mode, reset = false) {
     if (state.view === 'practice') persistPracticeSession();
     state.mode = mode;
@@ -3864,8 +3857,11 @@
       const targetCount = state.practiceCount || 20;
       // Pro (Important Q&A) practice for subscription users:
       // Prioritize high-yield questions tagged section === 'important' first, then supplement from the rest of the bank.
-      const importantQs = bank.filter(q => q.section === 'important');
-      const otherQs = bank.filter(q => q.section !== 'important');
+      const premiumQs = premiumImportantQuestionsForQuiz();
+      const premiumTexts = new Set(premiumQs.map(q => String(q.question).trim().toLowerCase()));
+      const notPremium = q => !premiumTexts.has(String(q.question || '').trim().toLowerCase());
+      const importantQs = [...premiumQs, ...bank.filter(q => q.section === 'important' && notPremium(q))];
+      const otherQs = bank.filter(q => q.section !== 'important' && notPremium(q));
       let pool = [];
       if (importantQs.length) {
         pool = [...importantQs, ...otherQs];
@@ -5118,7 +5114,13 @@
     $('#accuracyCopy').textContent = solved ? `${correct} correct answers` : 'Complete a question';
     $('#accuracyRing').style.setProperty('--p', accuracy); 
     $('#streakCount').textContent = streak; 
-    if ($('#streakStat')) $('#streakStat').textContent = streak; 
+    if ($('#streakStat')) $('#streakStat').textContent = streak; if ($('#streakUnit')) $('#streakUnit').textContent = Number(streak) === 1 ? 'day' : 'days';
+    if ($('#streakBest')) {
+      const bestKey = `orbitBestStreak:${state.profile?.email || 'local'}`;
+      let best = Number(streak) || 0;
+      try { best = Math.max(best, Number(localStorage.getItem(bestKey)) || 0); localStorage.setItem(bestKey, String(best)); } catch (_) {}
+      $('#streakBest').textContent = `Personal best: ${best} ${best === 1 ? 'day' : 'days'}`;
+    } 
     
     const done = metrics.solved; 
     if ($('#practiceDone')) $('#practiceDone').textContent = done; 
@@ -5465,9 +5467,15 @@
     storeUploadedSourceBlob(context, file).catch(() => {});
   }
 
+  // Generating Q&A from a chapter PDF is a Pro feature (admins use it to prepare content for everyone).
+  // The client check only decides what to show: the generation backend must check Pro as well.
+  function canGenerateFromPdf() {
+    return state.role === 'admin' || hasProAccess();
+  }
+
   function openChapterModal(subject = state.subject, chapterContext = {}) {
-    if (state.role !== 'admin') {
-      openComingSoonModal(chapterContext.chapterName || subject, chapterContext.chapterNumber);
+    if (!canGenerateFromPdf()) {
+      openPro({ reason: 'pdf' });
       return;
     }
     $('#chapterCurriculum').value = state.profile?.curriculum || window.ORBIT_CONFIG?.defaultCurriculum || 'CBSE';
@@ -5587,6 +5595,7 @@
 
   async function submitChapterRequest(event) {
     event.preventDefault(); const error = $('#chapterFormError'); error.textContent = '';
+    if (!canGenerateFromPdf()) { closeChapterModal(); openPro({ reason: 'pdf' }); return; }
     
     // The selected subject/chapter card is the source of truth. Do not infer or change it from the uploaded filename.
     syncChapterFromSourceFile();
@@ -6327,6 +6336,52 @@
 
   function closeReviewModal() { $('#reviewModal').classList.add('hidden'); document.body.style.overflow = ''; state.reviewRequest = null; }
 
+  const PRO_REASON_COPY = {
+    papers: ['Unlock 10 Years Solved Board Papers', 'Every CBSE board paper from 2015–2024 with step-by-step solutions is part of OrbitLearn Pro — ₹75/month.'],
+    important: ['Unlock Pro Important Questions', 'Exam-focused Important question sets for every chapter are part of OrbitLearn Pro — ₹75/month.'],
+    pdf: ['Generate Q&A from Your Chapter PDFs', 'Upload a chapter PDF and OrbitLearn turns every textbook exercise into practice questions with full solutions. Part of OrbitLearn Pro — ₹75/month.']
+  };
+
+  function formatProDate(iso) {
+    const date = iso ? new Date(iso) : null;
+    return date && !Number.isNaN(date.getTime())
+      ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }).format(date)
+      : '';
+  }
+
+  function renderProManageSection() {
+    const status = $('#proManageStatus');
+    const cancelBtn = $('#cancelProRenewalBtn');
+    const ent = state.paymentEntitlement || {};
+    const sub = ent.subscription;
+    const until = formatProDate(ent.proActiveUntil || sub?.currentPeriodEnd);
+    let text;
+    let canCancel = false;
+    if (!ent.paidActive) {
+      text = 'Test subscription active in this preview.';
+    } else if (sub?.provider === 'play') {
+      text = sub.cancelAtPeriodEnd || sub.autoRenewing === false
+        ? `Auto-renewal is off. You keep Pro until ${until}. You can resubscribe in Google Play.`
+        : `Pro is active through Google Play and renews on ${until}. Change or cancel it in Google Play.`;
+    } else if (sub?.cancelAtPeriodEnd) {
+      text = `Auto-renewal is off. You keep Pro until ${until}, and you won't be charged again.`;
+    } else if (isNative) {
+      text = `Pro is active and renews on ${until} for ₹75. You subscribed on the OrbitLearn website: cancel renewal there, under Profile → Manage subscription.`;
+    } else {
+      text = `Pro is active. It renews on ${until} for ₹75. Cancel renewal anytime and keep Pro until then.`;
+      canCancel = sub?.provider === 'razorpay';
+    }
+    const manageInPlay = $('#manageInPlayBtn');
+    if (manageInPlay) manageInPlay.classList.toggle('hidden', sub?.provider !== 'play');
+    if (status) status.textContent = text;
+    if (cancelBtn) {
+      cancelBtn.classList.toggle('hidden', !canCancel);
+      cancelBtn.disabled = false;
+      cancelBtn.dataset.confirming = '';
+      cancelBtn.textContent = 'Cancel auto-renewal';
+    }
+  }
+
   function openPro(options = {}) {
     const modal = $('#proModal');
     if (!modal) return;
@@ -6335,21 +6390,30 @@
     const kickerEl = $('.pro-kicker', modal);
     const paidSection = $('#proPaidCheckoutSection');
     const waitlistSection = $('#proWaitlistSection');
+    const manageSection = $('#proManageSection');
+    [paidSection, waitlistSection, manageSection].forEach(section => section?.classList.add('hidden'));
+    const trial = getLaunchTrialStatus();
+    const [reasonTitle, reasonSubtitle] = PRO_REASON_COPY[options.reason] || [];
+    const trialNote = trial.isTrialActive ? ` Your free Launch Pass has ${trial.daysLeft} ${trial.daysLeft === 1 ? 'day' : 'days'} left.` : '';
 
-    if (!ENABLE_PAYMENTS) {
-      const trial = getLaunchTrialStatus();
-      const isExpired = !trial.isTrialActive || pageParams.get('trial_expired') === '1';
-      if (paidSection) paidSection.classList.add('hidden');
-      if (waitlistSection) waitlistSection.classList.remove('hidden');
+    if (hasPaidPro()) {
+      manageSection?.classList.remove('hidden');
+      if (kickerEl) kickerEl.textContent = 'ORBITLEARN PRO · ACTIVE';
+      if (titleEl) titleEl.textContent = "You're on OrbitLearn Pro";
+      if (subEl) subEl.textContent = 'Solved board papers, Important questions, PDF Q&A generation and unlimited AI Blackboard are unlocked.';
+      renderProManageSection();
+    } else if (!ENABLE_PAYMENTS) {
+      const isExpired = !trial.isTrialActive;
+      waitlistSection?.classList.remove('hidden');
       if (kickerEl) kickerEl.textContent = isExpired ? 'EARLY ACCESS · PRO WAITLIST' : 'LAUNCH PASS ACTIVE · EARLY ACCESS';
       if (titleEl) {
         titleEl.textContent = isExpired
-          ? 'Join Pro Waitlist · Notify Me'
+          ? (reasonTitle || 'Join Pro Waitlist · Notify Me')
           : `Launch Pass Active (${trial.daysLeft} ${trial.daysLeft === 1 ? 'Day' : 'Days'} Left)`;
       }
       if (subEl) {
         subEl.textContent = isExpired
-          ? 'Your 3-day free Launch Pass has ended. Leave your WhatsApp or email to get notified when ₹75/mo Pro launches — and unlock +2 bonus days now!'
+          ? `${trial.bonusGranted ? 'Your free Launch Pass has ended.' : 'Your 3-day free Launch Pass has ended.'} Leave your WhatsApp or email to hear when ₹75/mo Pro launches${trial.bonusGranted ? '.' : ' — and unlock +2 bonus days now!'}`
           : 'Full Pro features (₹75/mo value) are unlocked free during Early Access. Join the waitlist below to get notified when subscriptions launch!';
       }
       const contactInput = $('#waitlistContactInput');
@@ -6357,25 +6421,20 @@
         contactInput.value = state.profile.email;
       }
       const mainBtn = $('#submitWaitlistBtnMain');
-      if (mainBtn) {
-        mainBtn.textContent = trial.bonusGranted
-          ? '🔔 Join Pro Launch Waitlist'
-          : '🔔 Notify Me & Unlock +2 Bonus Days';
-      }
+      if (mainBtn) mainBtn.textContent = trial.bonusGranted ? '🔔 Join Pro Launch Waitlist' : '🔔 Notify Me & Unlock +2 Bonus Days';
+      const subBtn = $('#submitWaitlistBtnSub');
+      if (subBtn) subBtn.textContent = trial.bonusGranted ? 'WE’LL TELL YOU WHEN PRO LAUNCHES' : 'FREE EARLY ACCESS EXTENSION · NO PAYMENT NEEDED';
     } else {
-      if (paidSection) paidSection.classList.remove('hidden');
-      if (waitlistSection) waitlistSection.classList.add('hidden');
-      if (kickerEl) kickerEl.textContent = 'UNLOCK ORBITLEARN PRO';
-      if (titleEl) {
-        titleEl.textContent = (options && typeof options.title === 'string' && options.title)
-          ? options.title
-          : 'Unlock Full 10 Years Q&A & AI Chalkboard';
-      }
+      paidSection?.classList.remove('hidden');
+      if (kickerEl) kickerEl.textContent = trial.isTrialActive ? 'LAUNCH PASS ACTIVE · KEEP PRO' : 'UNLOCK ORBITLEARN PRO';
+      if (titleEl) titleEl.textContent = options.title || reasonTitle || 'Unlock Full 10 Years Q&A & AI Chalkboard';
       if (subEl) {
-        subEl.textContent = (options && typeof options.subtitle === 'string' && options.subtitle)
-          ? options.subtitle
-          : "You've reached your free limit. Unlock unlimited step-by-step blackboard breakdowns for just ₹75/month.";
+        subEl.textContent = (options.subtitle || reasonSubtitle ||
+          (trial.isTrialActive
+            ? 'Subscribe to keep solved board papers, Important questions, PDF Q&A generation and unlimited AI Blackboard after your Launch Pass ends.'
+            : 'Unlock solved board papers, Important questions, PDF Q&A generation and unlimited AI Blackboard for just ₹75/month.')) + trialNote;
       }
+      syncProSubscriptionPlanUI();
     }
 
     modal.classList.remove('hidden');
@@ -6429,7 +6488,7 @@
     toast('Your account and learning records have been permanently deleted.');
   }
 
-  function toast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 2600); }
+  function toast(message, duration = 2600) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), duration); }
   function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char])); }
 
   $('#loginForm').addEventListener('submit', submitLogin);
@@ -6623,7 +6682,7 @@
 
   $('#modeCardImportant')?.addEventListener('click', () => {
     if (!hasProAccess()) {
-      openPro();
+      openPro({ reason: 'important' });
       return;
     }
     const radio = $('#modeRadioImportant');
@@ -6637,7 +6696,7 @@
 
   $('#choiceUnlockBtn')?.addEventListener('click', event => {
     event.stopPropagation();
-    openPro();
+    openPro({ reason: 'important' });
   });
 
   $$('input[name="importantSetSize"]').forEach(input => {
@@ -6649,7 +6708,7 @@
     });
   });
 
-  $('#startChosenPracticeBtn')?.addEventListener('click', () => {
+  $('#startChosenPracticeBtn')?.addEventListener('click', async () => {
     const isImportant = Boolean($('#modeRadioImportant')?.checked);
     closePracticeChoiceModal();
     const chapter = state.selectedChapterForPractice;
@@ -6664,6 +6723,7 @@
       renderSubjectView(state.activeTopic);
     }
     const isSub = hasProAccess();
+    if (isImportant && isSub && !(await loadPremiumImportantForCurrentChapter())) return;
     if (isImportant && isSub) {
       const setSize = Number($('input[name="importantSetSize"]:checked')?.value || 20);
       state.practiceMode = 'important';
@@ -6685,16 +6745,17 @@
   });
 
   $$('#practiceSetBar .set-pill').forEach(pill => {
-    pill.addEventListener('click', () => {
+    pill.addEventListener('click', async () => {
       const mode = pill.dataset.setMode;
       const count = Number(pill.dataset.setCount || 20);
       const isSub = hasProAccess();
 
       if (mode === 'important') {
         if (!isSub) {
-          openPro();
+          openPro({ reason: 'important' });
           return;
         }
+        if (!(await loadPremiumImportantForCurrentChapter())) return;
         state.practiceMode = 'important';
         state.practiceCount = count;
         const topicName = state.activeTopic || state.quiz?.[0]?.topic || 'chapter';
@@ -6823,147 +6884,280 @@
     openReviewModal(req);
   });
 
-  // Subscribe Pro & Plan Selection
+  // Subscribe to Pro (₹75/month, Razorpay on the web; Google Play in the Android app comes next)
   function syncProSubscriptionPlanUI() {
-    const selectedPlan = $('input[name="orbitProPlan"]:checked')?.value || 'monthly';
-    const isAnnual = selectedPlan === 'annual';
-    $('#proPlanMonthlyCard')?.classList.toggle('selected', !isAnnual);
-    $('#proPlanAnnualCard')?.classList.toggle('selected', isAnnual);
+    const button = $('#subscribeProBtn');
+    if (button?.dataset.busy === '1') return;
+    if (button) button.disabled = false;
     const mainEl = $('#subscribeProBtnMain');
     const subEl = $('#subscribeProBtnSub');
-    if (mainEl) {
-      mainEl.textContent = isAnnual
-        ? 'Upgrade to OrbitLearn Pro (₹699/yr)'
-        : 'Upgrade to OrbitLearn Pro (₹75/mo)';
-    }
-    if (subEl) {
-      subEl.textContent = isAnnual
-        ? 'SUBSCRIBE NOW FOR ₹699/yr'
-        : 'SUBSCRIBE NOW FOR ₹75/mo';
-    }
+    if (mainEl) mainEl.textContent = 'Subscribe to OrbitLearn Pro · ₹75/month';
+    if (subEl) subEl.textContent = 'BILLED MONTHLY · CANCEL RENEWAL ANYTIME';
+    $('#proPlanMonthlyCard')?.classList.add('selected');
   }
 
-  $$('input[name="orbitProPlan"]').forEach(radio => {
-    radio.addEventListener('change', syncProSubscriptionPlanUI);
-  });
+  function setCheckoutBusy(busy, mainText = '', subText = '') {
+    const button = $('#subscribeProBtn');
+    if (!button) return;
+    button.dataset.busy = busy ? '1' : '';
+    if (!busy) { syncProSubscriptionPlanUI(); return; }
+    button.disabled = true;
+    if ($('#subscribeProBtnMain')) $('#subscribeProBtnMain').textContent = mainText;
+    if ($('#subscribeProBtnSub')) $('#subscribeProBtnSub').textContent = subText;
+  }
 
-  function activateLiveTestProSubscription(planKey = 'monthly') {
-    const planLabel = planKey === 'annual' ? 'Annual Pass (₹699/yr)' : 'Monthly Pass (₹75/mo)';
-    const ent = {
-      active: true,
-      planKey,
-      productKey: planKey === 'annual' ? 'orbit_pro_annual' : 'orbit_pro_monthly',
-      activatedAt: new Date().toISOString()
-    };
-    state.paymentEntitlement = ent;
-    try {
-      localStorage.setItem('orbitLiveTestEntitlement', JSON.stringify(ent));
-    } catch (_) {}
+  function activateLiveTestProSubscription() {
+    const ent = { active: true, planKey: 'monthly', productKey: 'orbit_pro_monthly', activatedAt: new Date().toISOString() };
+    try { localStorage.setItem('orbitLiveTestEntitlement', JSON.stringify(ent)); } catch (_) {}
     closePro();
-    renderProfile();
-    updateHomeSubject();
-    if (state.view === 'papers') renderPapersView();
-    if (state.view === 'subject') renderSubjectView();
-    if (typeof window.MathInputModal?.getDailyUsage === 'function') {
-      // Refresh AI Blackboard free-tier banner to show Pro Unlimited
-      const bar = $('#mathFreeTierBar');
-      const txt = $('#mathFreeTierText');
-      const upBtn = $('#mathFreeTierUpgradeBtn');
-      if (bar) bar.classList.remove('limit-reached');
-      if (txt) txt.innerHTML = 'OrbitLearn Pro Active: <strong>Unlimited</strong> AI Blackboard Explanations';
-      if (upBtn) upBtn.classList.add('hidden');
-    }
-    toast(`🎉 OrbitLearn Pro ${planLabel} activated! All 10 Years Papers & Unlimited AI Chalkboard unlocked.`);
+    applyEntitlement({ ...state.paymentEntitlement });
+    toast('🎉 OrbitLearn Pro test subscription activated (preview only, no payment).');
     return ent;
   }
 
   function resetLiveTestProSubscription() {
-    state.paymentEntitlement = { active: false };
-    try {
-      localStorage.removeItem('orbitLiveTestEntitlement');
-    } catch (_) {}
-    renderProfile();
-    updateHomeSubject();
-    if (state.view === 'papers') renderPapersView();
-    if (state.view === 'subject') renderSubjectView();
+    try { localStorage.removeItem('orbitLiveTestEntitlement'); } catch (_) {}
+    applyEntitlement({ ...state.paymentEntitlement });
     toast('OrbitLearn Pro test subscription reset to Free Tier.');
   }
 
-  window.OrbitBillingTest = {
-    activatePro: activateLiveTestProSubscription,
-    resetToFree: resetLiveTestProSubscription,
-    hasProAccess
+  if (isTestEnvironment) {
+    window.OrbitBillingTest = {
+      activatePro: activateLiveTestProSubscription,
+      resetToFree: resetLiveTestProSubscription,
+      hasProAccess
+    };
+  } else {
+    // Drop fake passes saved by older builds that honoured ?live_test=1 on the live site.
+    try { localStorage.removeItem('orbitLiveTestEntitlement'); localStorage.removeItem('orbitProLiveTest'); } catch (_) {}
+  }
+
+  let razorpayCheckoutScript = null;
+  function loadRazorpayCheckout() {
+    if (window.Razorpay) return Promise.resolve();
+    if (!razorpayCheckoutScript) {
+      razorpayCheckoutScript = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        script.async = true;
+        script.onload = () => (window.Razorpay ? resolve() : reject(new Error('Secure checkout did not load. Please try again.')));
+        script.onerror = () => {
+          razorpayCheckoutScript = null;
+          script.remove();
+          reject(new Error('Could not load secure checkout. Check your connection and try again.'));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return razorpayCheckoutScript;
+  }
+
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  async function confirmRazorpayPayment(response) {
+    setCheckoutBusy(true, 'Confirming your payment…', 'PLEASE KEEP THIS PAGE OPEN');
+    try {
+      applyEntitlement(await cloud.verifyRazorpayPayment(response));
+    } catch (error) {
+      console.warn('Razorpay payment check failed, waiting for the webhook:', error);
+    }
+    // Razorpay also tells the server through its webhook; give that a moment if the first check was early.
+    for (let attempt = 0; attempt < 5 && !hasPaidPro(); attempt += 1) {
+      await wait(3000);
+      await syncPaymentEntitlement();
+    }
+    setCheckoutBusy(false);
+    if (hasPaidPro()) {
+      closePro();
+      toast('🎉 Payment confirmed. OrbitLearn Pro is active!');
+    } else {
+      toast('We received your payment but could not confirm it yet. Tap “Restore Purchases” in a minute. If Pro still isn’t active, contact support. You won’t be charged twice.', 9000);
+    }
+  }
+
+  async function startProCheckout() {
+    if (hasPaidPro()) { openPro(); return; }
+    if (isTestEnvironment && pageParams.get('live_test') === '1') { activateLiveTestProSubscription(); return; }
+    if (!cloud?.isAuthenticated?.()) {
+      toast('Sign in to your OrbitLearn account to subscribe.');
+      return;
+    }
+    if (isNative) { startPlayCheckout(); return; }
+    setCheckoutBusy(true, 'Opening secure checkout…', 'RAZORPAY · ₹75/MONTH');
+    try {
+      const [order] = await Promise.all([cloud.createRazorpaySubscription(), loadRazorpayCheckout()]);
+      const checkout = new window.Razorpay({
+        key: order.keyId,
+        subscription_id: order.subscriptionId,
+        name: 'OrbitLearn',
+        description: 'OrbitLearn Pro · ₹75/month',
+        prefill: { name: order.prefill?.name || state.profile?.name || '', email: order.prefill?.email || state.profile?.email || '' },
+        theme: { color: '#6c5ce7' },
+        handler: response => { confirmRazorpayPayment(response); },
+        modal: {
+          ondismiss: () => {
+            if ($('#subscribeProBtn')?.dataset.busy === '1' && $('#subscribeProBtnMain')?.textContent === 'Waiting for payment…') {
+              setCheckoutBusy(false);
+              toast('Checkout closed. No payment was taken.');
+            }
+          }
+        }
+      });
+      checkout.on('payment.failed', event => {
+        toast(event?.error?.description ? `Payment failed: ${event.error.description}` : 'Payment failed. Please try again or use another method.');
+      });
+      setCheckoutBusy(true, 'Waiting for payment…', 'COMPLETE PAYMENT IN THE RAZORPAY WINDOW');
+      checkout.open();
+    } catch (error) {
+      setCheckoutBusy(false);
+      if (error.status === 409) {
+        await syncPaymentEntitlement();
+        if (hasPaidPro()) { openPro(); return; }
+      }
+      if (isTestEnvironment && !cloud?.isAuthenticated?.()) { activateLiveTestProSubscription(); return; }
+      console.error('Could not start Razorpay checkout:', error);
+      toast(error.message || 'Could not open checkout. Please try again.');
+    }
+  }
+
+  // ---------- Google Play Billing (Android app) ----------
+  // The app's PlayBillingBridge opens Google Play and reports back through window.__orbitPlayBillingEvent.
+  // Purchase tokens go straight to the server, which checks them with Google before Pro unlocks.
+  const playBilling = isNative && window.OrbitAndroidBilling ? window.OrbitAndroidBilling : null;
+  let playRestoreIsManual = false;
+  let playCheckoutActive = false; // a purchase the student started is in progress
+
+  async function startPlayCheckout() {
+    if (!playBilling) {
+      toast('Update OrbitLearn from Google Play to subscribe in the app.');
+      return;
+    }
+    setCheckoutBusy(true, 'Opening Google Play…', 'GOOGLE PLAY · ₹75/MONTH');
+    if (!state.paymentEntitlement?.playAccountId) await syncPaymentEntitlement();
+    const accountId = state.paymentEntitlement?.playAccountId;
+    if (!accountId) {
+      setCheckoutBusy(false);
+      toast('Could not reach OrbitLearn. Check your connection and try again.');
+      return;
+    }
+    if (hasPaidPro()) { setCheckoutBusy(false); openPro(); return; }
+    setCheckoutBusy(true, 'Waiting for Google Play…', 'COMPLETE THE PURCHASE IN GOOGLE PLAY');
+    playCheckoutActive = true;
+    playBilling.purchase(accountId);
+  }
+
+  async function confirmPlayPurchase(purchaseToken) {
+    setCheckoutBusy(true, 'Confirming your subscription…', 'PLEASE KEEP THE APP OPEN');
+    let rejected = null;
+    try {
+      applyEntitlement(await cloud.verifyPlayPurchase(purchaseToken));
+    } catch (error) {
+      console.warn('Google Play purchase check failed:', error);
+      if (error.status === 403 || error.status === 400) rejected = error;
+    }
+    for (let attempt = 0; attempt < 3 && !hasPaidPro() && !rejected; attempt += 1) {
+      await wait(3000);
+      try { applyEntitlement(await cloud.verifyPlayPurchase(purchaseToken)); } catch (error) { if (error.status === 403 || error.status === 400) rejected = error; }
+    }
+    setCheckoutBusy(false);
+    return { ok: hasPaidPro(), rejected };
+  }
+
+  window.__orbitPlayBillingEvent = async raw => {
+    let event;
+    try { event = JSON.parse(raw); } catch (_) { return; }
+    const studentStarted = playCheckoutActive || playRestoreIsManual;
+    if (event.type !== 'restored') playCheckoutActive = false;
+    if (event.type === 'error' && !studentStarted) {
+      console.warn('Google Play billing (background check):', event.message);
+      return;
+    }
+    if (event.type === 'cancelled') {
+      setCheckoutBusy(false);
+      toast('Purchase cancelled. No payment was taken.');
+    } else if (event.type === 'pending') {
+      setCheckoutBusy(false);
+      toast('Your payment is pending. Pro unlocks as soon as Google Play confirms it.', 7000);
+    } else if (event.type === 'error') {
+      setCheckoutBusy(false);
+      playRestoreIsManual = false;
+      toast(event.message || 'Google Play couldn’t complete the purchase. Please try again.', 6000);
+    } else if (event.type === 'purchased' && event.purchase?.purchaseToken) {
+      const { ok, rejected } = await confirmPlayPurchase(event.purchase.purchaseToken);
+      if (ok) {
+        closePro();
+        toast('🎉 Subscription confirmed. OrbitLearn Pro is active!');
+      } else {
+        toast(rejected?.status === 403
+          ? 'This Google Play subscription belongs to a different OrbitLearn account. Sign in with that account to use it.'
+          : 'Google Play took your payment but we couldn’t confirm it yet. Tap “Restore Purchases” in a minute. You won’t be charged twice.', 9000);
+      }
+    } else if (event.type === 'restored') {
+      const manual = playRestoreIsManual || playCheckoutActive; // "already owned" during checkout restores too
+      playRestoreIsManual = false;
+      playCheckoutActive = false;
+      const purchases = Array.isArray(event.purchases) ? event.purchases : [];
+      let otherAccount = false;
+      for (const purchase of purchases) {
+        if (hasPaidPro()) break;
+        try { applyEntitlement(await cloud.verifyPlayPurchase(purchase.purchaseToken)); }
+        catch (error) { if (error.status === 403) otherAccount = true; }
+      }
+      if (!manual) return;
+      setCheckoutBusy(false);
+      if (hasPaidPro()) { closePro(); toast('✓ OrbitLearn Pro subscription restored.'); }
+      else if (otherAccount) toast('The Google Play subscription on this device belongs to a different OrbitLearn account.', 7000);
+      else toast(getLaunchTrialStatus().isTrialActive ? 'No paid subscription found. Your free Launch Pass is still active.' : 'No active OrbitLearn Pro subscription found for this account.');
+    }
   };
 
-  $('#subscribeProBtn')?.addEventListener('click', async () => {
-    const button = $('#subscribeProBtn');
-    const selectedPlan = $('input[name="orbitProPlan"]:checked')?.value || 'monthly';
-    const planLabel = selectedPlan === 'annual' ? '₹699/yr' : '₹75/mo';
-    if (hasProAccess()) {
-      closePro();
-      toast('OrbitLearn Pro is already active on this account.');
-      return;
-    }
+  /** Links a Play subscription bought earlier (for example if the app closed before it was confirmed). */
+  function restorePlayPurchases(manual) {
+    if (!playBilling || !cloud?.isAuthenticated?.()) return false;
+    playRestoreIsManual = manual;
+    playBilling.restore();
+    return true;
+  }
 
-    const isLocalOrLiveTest = ['localhost', '127.0.0.1'].includes(location.hostname) ||
-      pageParams.get('live_test') === '1' ||
-      localStorage.getItem('orbitProLiveTest') === '1';
-
-    button.disabled = true;
-    const mainEl = $('#subscribeProBtnMain');
-    const subEl = $('#subscribeProBtnSub');
-    if (mainEl) mainEl.textContent = 'Opening secure checkout…';
-    if (subEl) subEl.textContent = `PREPARING ${planLabel.toUpperCase()} PLAN`;
-
-    if (cloud?.isAuthenticated?.() && cloud?.createBillingCheckoutSession && pageParams.get('live_test') !== '1') {
-      try {
-        const { checkoutUrl } = await cloud.createBillingCheckoutSession({ plan: selectedPlan });
-        location.assign(checkoutUrl);
-        return;
-      } catch (error) {
-        if (!isLocalOrLiveTest) {
-          console.error('Could not start Stripe Checkout:', error);
-          toast(error.message || 'Could not open checkout. Please try again.');
-          button.disabled = false;
-          syncProSubscriptionPlanUI();
-          return;
-        }
-      }
-    }
-
-    if (isLocalOrLiveTest) {
-      setTimeout(() => {
-        button.disabled = false;
-        syncProSubscriptionPlanUI();
-        activateLiveTestProSubscription(selectedPlan);
-      }, 650);
-      return;
-    }
-
-    button.disabled = false;
-    syncProSubscriptionPlanUI();
-    if (isNative) {
-      toast('Payments are unavailable in this Android build.');
-      return;
-    }
-    toast(`Sign in to your OrbitLearn account to subscribe (${planLabel}).`);
+  $('#manageInPlayBtn')?.addEventListener('click', () => {
+    if (playBilling) playBilling.manage();
+    else window.open('https://play.google.com/store/account/subscriptions?sku=orbit_pro_monthly&package=com.orbitlearn.education', '_blank', 'noopener');
   });
 
+  $('#subscribeProBtn')?.addEventListener('click', startProCheckout);
+
   $('#restorePurchasesBtn')?.addEventListener('click', async () => {
-    toast('Checking account for active OrbitLearn Pro subscription…');
-    try {
-      if (cloud?.enabled && cloud?.isAuthenticated?.() && typeof cloud.fetchEntitlement === 'function') {
-        const ent = await cloud.fetchEntitlement();
-        if (ent) state.entitlement = ent;
-      }
-    } catch (_) {}
-    if (hasProAccess()) {
+    toast('Checking your account for OrbitLearn Pro…');
+    await syncPaymentEntitlement();
+    if (!hasPaidPro() && restorePlayPurchases(true)) return; // Google Play answers through __orbitPlayBillingEvent
+    if (hasPaidPro()) {
       closePro();
-      renderProfile();
-      toast('✓ OrbitLearn Pro purchases restored!');
+      toast('✓ OrbitLearn Pro subscription restored.');
+    } else if (getLaunchTrialStatus().isTrialActive) {
+      toast('No paid subscription found. Your free Launch Pass is still active.');
     } else {
       toast('No active OrbitLearn Pro subscription found for this account.');
     }
+  });
+
+  $('#cancelProRenewalBtn')?.addEventListener('click', async () => {
+    const button = $('#cancelProRenewalBtn');
+    if (button.dataset.confirming !== '1') {
+      button.dataset.confirming = '1';
+      button.textContent = 'Tap again to stop auto-renewal';
+      setTimeout(() => { if (button.dataset.confirming === '1') { button.dataset.confirming = ''; button.textContent = 'Cancel auto-renewal'; } }, 6000);
+      return;
+    }
+    button.dataset.confirming = '';
+    button.disabled = true;
+    button.textContent = 'Cancelling renewal…';
+    try {
+      applyEntitlement(await cloud.cancelRazorpaySubscription());
+      toast(`Auto-renewal cancelled. You keep Pro until ${formatProDate(state.paymentEntitlement?.proActiveUntil)}.`);
+    } catch (error) {
+      toast(error.message || 'Could not cancel renewal. Please try again.');
+    }
+    renderProManageSection();
   });
 
   $('#proTermsLink')?.addEventListener('click', event => {
@@ -6971,7 +7165,8 @@
     openPrivacyPolicy();
   });
 
-  $('#submitWaitlistBtn')?.addEventListener('click', () => {
+  $('#submitWaitlistBtn')?.addEventListener('click', async () => {
+    const button = $('#submitWaitlistBtn');
     const contact = ($('#waitlistContactInput')?.value || '').trim();
     const feedback = ($('#waitlistFeedbackInput')?.value || '').trim();
     if (!contact || contact.length < 5) {
@@ -6979,15 +7174,22 @@
       $('#waitlistContactInput')?.focus();
       return;
     }
-    const res = grantWaitlistBonusDays(contact, feedback);
-    closePro();
-    renderProfile();
-    updateHomeSubject();
-    if (state.view === 'papers') renderPapersView();
-    if (state.view === 'subject') renderSubjectView();
-    toast(res.grantedBonus
-      ? '🎉 You’re on the Pro Waitlist! +2 bonus days of free Pro access unlocked.'
-      : '🎉 You’re on the Pro Waitlist! We’ll notify you as soon as ₹75/mo Pro launches.');
+    button.disabled = true;
+    try {
+      const res = await grantWaitlistBonusDays(contact, feedback);
+      closePro();
+      renderProfile();
+      updateHomeSubject();
+      if (state.view === 'papers') renderPapersView();
+      if (state.view === 'subject') renderSubjectView();
+      toast(res.grantedBonus
+        ? '🎉 You’re on the Pro Waitlist! +2 bonus days of free Pro access unlocked.'
+        : '🎉 You’re on the Pro Waitlist! We’ll notify you as soon as ₹75/mo Pro launches.');
+    } catch (error) {
+      toast(error.status === 409 ? 'Bonus days apply to the Launch Pass, which hasn’t started on this account yet.' : (error.message || 'Could not join the waitlist. Please try again.'));
+    } finally {
+      button.disabled = false;
+    }
   });
 
   $('#openPrivacyPolicy')?.addEventListener('click', openPrivacyPolicy);
@@ -7037,7 +7239,7 @@
     state.subject = 'Mathematics';
   }
 
-  const screen = pageParams.get('screen') || (location.hash === '#quiz' ? 'quiz' : (location.hash === '#answer' ? 'answer' : null));
+  const screen = pageParams.get('screen') || (isTestEnvironment && location.hash === '#quiz' ? 'quiz' : (isTestEnvironment && location.hash === '#answer' ? 'answer' : null));
   let brandTaps = 0, brandTapTimeout;
   function unlockDeveloperMode() {
     brandTaps = 0; state.role = 'admin';
@@ -7046,14 +7248,17 @@
     toast('Developer Mode: Content Review unlocked in navigation.');
     showView('admin');
   }
+  // The 5-tap shortcut is for local previews and debug APKs only; production admins get their role from their profile.
+  const developerModeAllowed = isTestEnvironment;
   function handleDeveloperBrandTap() {
+    if (!developerModeAllowed) return;
     brandTaps++; clearTimeout(brandTapTimeout);
     if (brandTaps >= 5) unlockDeveloperMode();
     brandTapTimeout = setTimeout(() => brandTaps = 0, 1000);
   }
   $$('.brand, .mobile-brand, .auth-mobile-brand').forEach(element => element.addEventListener('click', handleDeveloperBrandTap));
 
-  const validScreens = ['home', 'subject', 'choice_locked', 'pro_modal', 'choice_unlocked', 'coming_soon', 'quiz', 'answer', 'progress', 'progresshome', 'generator', 'admin', 'math_practice_ch1', 'math_practice_ch15', 'sci_practice_ch1', 'sci_practice_ch2', 'math_input_modal', 'math_vision_test', 'blackboard_player', 'preview_generated_ch1', 'test_unlock_flow', 'papers', 'papers_solutions', 'paper_practice'];
+  const validScreens = ['home', 'subject', 'choice_locked', 'pro_modal', 'pro_pdf', 'choice_unlocked', 'coming_soon', 'quiz', 'answer', 'progress', 'progresshome', 'generator', 'admin', 'math_practice_ch1', 'math_practice_ch15', 'sci_practice_ch1', 'sci_practice_ch2', 'math_input_modal', 'math_vision_test', 'blackboard_player', 'preview_generated_ch1', 'test_unlock_flow', 'papers', 'papers_solutions', 'paper_practice'];
   if (pageParams.has('selftest') || validScreens.includes(screen)) installTestProfile();
 
   if (screen === 'login') { document.body.classList.add('auth-pending'); showAuthStage('loginStage'); }
@@ -7076,6 +7281,9 @@
     } else if (screen === 'choice_locked') {
       renderSubjectView('Mathematics'); showView('subject', false);
       openPracticeChoiceModal('Quadratic Equations', '4');
+    } else if (screen === 'pro_pdf') {
+      renderSubjectView('Mathematics'); showView('subject', false);
+      openPro({ reason: 'pdf' });
     } else if (screen === 'pro_modal') {
       renderSubjectView('Mathematics'); showView('subject', false);
       openPracticeChoiceModal('Quadratic Equations', '4');

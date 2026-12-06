@@ -2,17 +2,48 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Billing records are written by the Admin SDK in Cloud Functions only.
+    // OrbitLearn Pro status per student. Written only by Cloud Functions (Admin SDK bypasses rules)
+    // after Razorpay / Google Play payments are verified or the server grants the Launch Pass.
+    // A student may read their own status; nobody can write it from the app.
     match /orbitBillingEntitlements/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Server-only bookkeeping: processed webhook events, subscription and purchase-token owners.
+    match /orbitBillingEvents/{eventId} {
       allow read, write: if false;
     }
 
-    match /orbitBillingPayments/{paymentId} {
+    match /orbitRazorpaySubscriptions/{subscriptionId} {
       allow read, write: if false;
     }
 
-    match /orbitBillingRefunds/{paymentIntentId} {
+    match /orbitPlayPurchases/{tokenHash} {
       allow read, write: if false;
     }
+
+    // OrbitLearn Pro content: readable only while the student's server-side Pro status is current.
+    // proActiveUntil is set by Cloud Functions from the Launch Pass, Razorpay or Google Play.
+    // Content is uploaded with scripts/upload-premium-content.js (Admin SDK); nobody writes it from the app.
+    function hasPro() {
+      let entitlementPath = /databases/$(database)/documents/orbitBillingEntitlements/$(request.auth.uid);
+      return request.auth != null
+        && exists(entitlementPath)
+        && get(entitlementPath).data.get('proActiveUntil', null) is timestamp
+        && get(entitlementPath).data.proActiveUntil > request.time;
+    }
+
+    match /premiumPastPapers/{paperId} {
+      allow get: if hasPro();
+      allow list, write: if false;
+    }
+
+    match /premiumImportantSets/{setId} {
+      allow get: if hasPro();
+      allow list, write: if false;
+    }
+
+    // Everything else is closed by default.
   }
 }
