@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#6658f6">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="OrbitLearn">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="Personalised chapter practice for every class and subject.">
+  <title>OrbitLearn — Class 10 CBSE AI Study Companion</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=38">
+</head>
+<body class="auth-pending">
+  <section id="authFlow" class="auth-flow" aria-label="Student access">
+    <div class="auth-art" aria-hidden="true">
+      <a class="brand auth-brand" href="#"><span class="brand-mark"><span></span></span><span>Orbit<span>Learn</span></span></a>
+      <div class="auth-orbit auth-orbit-one"></div><div class="auth-orbit auth-orbit-two"></div>
+      <div class="auth-art-copy"><span>LEARN · PRACTICE · GROW</span><h1>Every question moves<br>you forward.</h1><p>Focused CBSE practice with instant feedback, clear explanations, and a learning path that feels yours.</p></div>
+      <div class="auth-proof"><div class="proof-avatars"><i>AS</i><i>RK</i><i>NM</i></div><div><strong>Built for curious minds</strong><small>Practice at your own pace</small></div></div>
+    </div>
+    <div class="auth-panel">
+      <div id="loginStage" class="auth-stage active">
+        <div class="auth-mobile-brand"><span class="brand-mark small"><span></span></span><strong>Orbit<span>Learn</span></strong></div>
+        <span class="auth-kicker">WELCOME TO ORBITLEARN</span><h2>Start learning smarter</h2><p class="auth-subtitle">Sign in to continue your personalised learning journey.</p>
+        <form id="loginForm" class="login-form" novalidate>
+          <label><span>Student name</span><div class="input-wrap"><i>☺</i><input id="loginName" name="name" type="text" autocomplete="name" placeholder="Enter your full name" required></div><small class="field-error"></small></label>
+          <label><span>Email address</span><div class="input-wrap"><i>@</i><input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="student@example.com" required></div><small class="field-error"></small></label>
+          <label><span>Password</span><div class="input-wrap"><i>●</i><input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Minimum 6 characters" minlength="6" required><button type="button" id="togglePassword" aria-label="Show password">Show</button></div><small class="field-error"></small></label>
+          <div class="login-options"><label class="remember"><input id="rememberMe" type="checkbox" checked><span>Remember me</span></label><button type="button" class="forgot-link">Forgot password?</button></div>
+          <button class="primary-btn auth-submit" type="submit">Continue <span>→</span></button>
+        </form>
+        <p class="privacy-copy">By continuing, you agree to OrbitLearn's <button type="button" class="inline-link" id="authPrivacyLink">Privacy Policy</button> &amp; <button type="button" class="inline-link" id="authTermsLink">Terms</button>.</p>
+      </div>
+      <div id="gradeStage" class="auth-stage grade-stage">
+        <button id="backToLogin" class="auth-back" type="button">← Back</button>
+        <span class="auth-kicker">ONE QUICK STEP</span><h2>Choose your curriculum and class</h2><p class="auth-subtitle">Class 10 curriculum is ready so generated questions match what you study.</p>
+        <div class="onboarding-fields">
+          <label><span>Curriculum or board</span><select id="curriculumSelect"><option>CBSE</option><option>ICSE</option><option>State Board</option><option>Cambridge</option><option>IB</option></select></label>
+          <label><span>Class</span><select id="classSelect" aria-label="Choose class"><option value="10" selected>Class 10</option><option value="8" class="legacy-grade-opt hidden">8</option><option value="9" class="legacy-grade-opt hidden">9</option></select></label>
+        </div>
+        <p class="popular-class-label">Available class</p>
+        <div class="grade-options" role="radiogroup" aria-label="Choose class">
+          <button type="button" class="grade-option legacy-grade-opt hidden" data-grade="8"><span class="grade-number">8</span><span><strong>Class 8</strong><small>Build strong foundations</small></span><i>→</i></button>
+          <button type="button" class="grade-option legacy-grade-opt hidden" data-grade="9"><span class="grade-number">9</span><span><strong>Class 9</strong><small>Strengthen core concepts</small></span><i>→</i></button>
+          <button type="button" class="grade-option selected" data-grade="10"><span class="grade-number">10</span><span><strong>Class 10</strong><small>Board exam mastery · Mathematics, Science &amp; Chemistry</small></span><i>→</i></button>
+        </div>
+        <button id="completeOnboarding" class="primary-btn auth-submit" type="button">Enter my learning space <span>→</span></button>
+      </div>
+
+      <div id="verifyEmailStage" class="auth-stage" aria-labelledby="verifyEmailHeading">
+        <button id="backFromVerifyBtn" class="back-link" type="button">← Use another email</button>
+        <span class="auth-kicker">EMAIL VERIFICATION · ORBITLEARN.IN</span>
+        <h2 id="verifyEmailHeading">Verify your email to start learning</h2>
+        <p class="auth-copy">We sent a verification link from <strong>OrbitLearn</strong> to:</p>
+        <div class="verify-email-pill" id="verifyEmailTarget">student@email.com</div>
+        <div class="verify-spam-tip" role="note">
+          <span aria-hidden="true">📬</span>
+          <span>Can’t find it? Check your <strong>Spam</strong> or <strong>Promotions</strong> folder, then click the verification link inside.</span>
+        </div>
+        <button id="checkEmailVerifiedBtn" class="primary-btn auth-submit" type="button">✓ I’ve Verified — Continue <span>→</span></button>
+        <button id="resendVerifyEmailBtn" class="secondary-btn wide" type="button" style="margin-top: 10px;">↻ Resend Verification Email</button>
+      </div>
+    </div>
+  </section>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#home" data-nav="home" aria-label="OrbitLearn home">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span>Orbit<span>Learn</span></span>
+      </a>
+
+      <nav class="side-nav">
+        <button class="nav-item active" data-nav="home"><span class="nav-icon">⌂</span><span>Home</span></button>
+        <button class="nav-item" data-nav="practice"><span class="nav-icon">✦</span><span>Practice</span></button>
+        <button class="nav-item" data-nav="papers"><span class="nav-icon">📄</span><span>10 Yrs Papers</span></button>
+        <button class="nav-item" data-nav="progress"><span class="nav-icon">↗</span><span>Progress</span></button>
+        <button class="nav-item role-admin hidden" data-nav="admin"><span class="nav-icon">✓</span><span>Review</span></button>
+        <button class="nav-item" data-nav="profile"><span class="nav-icon">☺</span><span>Profile</span></button>
+      </nav>
+
+      <div class="sidebar-upgrade">
+        <div class="mini-orbit" aria-hidden="true">✦</div>
+        <div class="sidebar-pass-tag">SPECIAL STUDENT PASS · $10</div>
+        <strong>Unlock OrbitLearn Pro</strong>
+        <p>Get unlimited access to all <strong>Important Chapter Practice sets (20, 30, 50 Q&amp;A packs)</strong> from the rest of the chapter, plus full curriculum mock exams.</p>
+        <button class="secondary-btn compact pro-upgrade-btn" data-open-pro>Subscribe for $10 <span>→</span></button>
+      </div>
+
+      <button class="student-chip" data-nav="profile">
+        <span class="avatar user-initials">AS</span>
+        <span><strong class="user-name">Student</strong><small class="user-grade">Choose your class</small></span>
+        <span class="chevron">›</span>
+      </button>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-brand" data-nav="home" aria-label="Go home">
+          <span class="brand-mark small" aria-hidden="true"><span></span></span>
+          <span>Orbit<span>Learn</span></span>
+        </button>
+        <div class="topbar-actions">
+          <button type="button" class="mobile-pro-pill" id="mobileProHeaderBtn" data-open-pro aria-label="OrbitLearn Pro status">✦ Pro</button>
+          <button class="streak-pill" data-nav="progress" aria-label="View learning streak"><span>🔥</span><strong id="streakCount">3</strong> day streak</button>
+          <button class="icon-button" id="themeButton" aria-label="Toggle colour theme">☼</button>
+          <button class="top-avatar user-initials" data-nav="profile" aria-label="Open profile">AS</button>
+        </div>
+      </header>
+
+      <section id="homeView" class="view active" data-view="home">
+        <div class="welcome-row">
+          <div>
+            <p class="eyebrow" id="todayLabel">TODAY</p>
+            <h1>Ready to make progress, <span id="welcomeName">Student</span>?</h1>
+            <p>Pick up where you left off and keep your learning streak alive.</p>
+          </div>
+          <div class="welcome-actions">
+            <button type="button" class="blackboard-launch-btn" id="openMathBlackboardBtn" data-open-math-input aria-label="Open AI Math Blackboard">
+              <span class="bb-launch-icon" aria-hidden="true">🧮</span>
+              <span>AI Math Blackboard</span>
+              <span class="bb-launch-badge">NEW</span>
+            </button>
+            <button class="ghost-link" data-nav="progress">View progress <span>→</span></button>
+          </div>
+        </div>
+
+        <!-- Mobile-Only Pro / Launch Pass Banner Card (visible when desktop sidebar is hidden < 768px) -->
+        <article class="mobile-home-pro-banner" id="mobileHomeProBanner" aria-label="OrbitLearn Pro access status">
+          <div class="mobile-pro-banner-copy">
+            <span class="mobile-pro-banner-tag" id="mobileHomeProTag">LAUNCH PASS ACTIVE</span>
+            <strong id="mobileHomeProTitle">Launch Pass (3 days left) · Pro ₹75/mo</strong>
+            <p id="mobileHomeProDesc">Full Pro features unlocked free during Early Access!</p>
+          </div>
+          <button type="button" class="mobile-pro-banner-btn" id="mobileHomeProBtn" data-open-pro>View Pass →</button>
+        </article>
+
+        <article class="wagon-wheel-card linear-dashboard-card" style="margin-bottom: 24px;">
+          <div class="wagon-wheel-info">
+            <h2>Overall Progress Dashboard</h2>
+            <p>Your performance across all subjects.</p>
+          </div>
+          <div class="linear-dashboard-stats">
+            <div class="linear-stat-main">
+              <strong id="wagonWheelPercent">0%</strong>
+              <span>Accuracy</span>
+            </div>
+            <div class="linear-progress-container">
+              <div class="linear-progress-track">
+                <div class="linear-progress-fill" id="overallAccuracyBar" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div class="linear-stat-group">
+              <div class="ww-stat"><strong id="wwQuestions">0</strong><span>Total Done</span></div>
+              <div class="ww-stat"><strong id="wwCorrect">0</strong><span>Correct</span></div>
+            </div>
+          </div>
+        </article>
+
+        <section class="subjects-section" aria-labelledby="subjectsHeading">
+          <div class="section-heading subject-heading"><div><p class="eyebrow">YOUR CLASS <span id="homeGradeLabel">10</span> SUBJECTS</p><h2 id="subjectsHeading">What would you like to learn?</h2></div></div>
+          <div id="subjectGrid" class="subject-grid"></div>
+        </section>
+
+        <section id="chapterRequestsSection" class="chapter-requests-section hidden" aria-labelledby="chapterRequestsHeading">
+          <div class="section-heading"><div><p class="eyebrow" id="chapterRequestsEyebrow">AI CHAPTER STUDIO</p><h2 id="chapterRequestsHeading">Your chapter requests</h2></div><button class="ghost-link" id="refreshRequests">Refresh <span>↻</span></button></div>
+          <div id="chapterRequestList" class="chapter-request-list"></div>
+        </section>
+
+
+
+        <section class="stats-grid" aria-label="Learning summary">
+          <article class="stat-card">
+            <div class="stat-icon purple">✓</div>
+            <div><span>Questions solved</span><strong id="solvedStat">0</strong><small>of 49 total</small></div>
+            <div class="tiny-chart purple-bars"><i></i><i></i><i></i><i></i><i></i></div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon mint">◎</div>
+            <div><span>Accuracy</span><strong id="accuracyStat">—</strong><small id="accuracyCopy">Complete a question</small></div>
+            <div class="ring" id="accuracyRing"><span></span></div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-icon amber">⚡</div>
+            <div><span>Current streak</span><strong><span id="streakStat">3</span> days</strong><small>Personal best: 7 days</small></div>
+            <div class="week-dots"><i>W</i><i>T</i><i>F</i><i>S</i><i>S</i></div>
+          </article>
+        </section>
+
+
+      </section>
+
+      <section id="subjectView" class="view" data-view="subject">
+        <div class="page-heading subject-page-heading">
+          <div class="subject-header-top-row">
+            <button class="back-glowing-btn subject-inline-back" data-nav="home" aria-label="Go back">←</button>
+            <p class="eyebrow subject-header-eyebrow">SUBJECT OVERVIEW</p>
+            <div class="subject-header-actions">
+              <button id="subjectAdminBrowsePdfBtn" class="primary-btn compact role-admin hidden subject-pdf-btn"><span>📄</span> Browse PDF &amp; Generate</button>
+              <button id="refreshSubjectOverview" class="secondary-btn compact subject-sync-btn" aria-label="Sync subject chapters"><span>↻</span> Sync</button>
+            </div>
+          </div>
+          <div class="subject-header-title-block">
+            <h1 id="subjectViewTitle">Subject Name</h1>
+            <p id="subjectViewSubtitle">Select a chapter to start practicing.</p>
+          </div>
+        </div>
+
+        <article class="hero-card hidden" id="subjectHeroCard">
+          <div class="hero-copy">
+            <span class="subject-tag" id="heroSubjectTag">SUBJECT · GRADE 10</span>
+            <h2 id="heroTitle">Master Topic Name</h2>
+            <p id="heroDescription">Pick up where you left off. Build confidence with focused questions.</p>
+            <div class="hero-actions">
+              <button class="primary-btn" id="heroPractice" data-start="practice" data-topic=""><span>▶</span> Resume practice</button>
+            </div>
+          </div>
+          <div class="hero-visual" aria-hidden="true">
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+            <div class="math-card equation">x² + bx + c</div>
+            <div class="math-card formula">x = <span>−b ± √b²−4ac</span><small>2a</small></div>
+            <div class="math-card delta">Δ</div>
+            <div class="spark spark-one">✦</div>
+            <div class="spark spark-two">✦</div>
+          </div>
+        </article>
+
+        <div id="chapterListGrid" class="chapter-list-grid"></div>
+      </section>
+
+      <section id="practiceView" class="view" data-view="practice">
+        <div class="practice-head">
+          <button class="back-button" data-exit-quiz aria-label="Leave quiz">←</button>
+          <div class="quiz-title"><span id="quizContext">Grade 10 · Mathematics</span><strong id="quizTopic">Quadratic Equations</strong> <button type="button" class="quiz-mode-pill textbook" id="quizModeBadge" title="Click to view or switch practice modes">📖 Textbook</button></div>
+          <div class="quiz-head-right">
+            <button type="button" class="secondary-btn compact hidden" id="quizViewSolutionsBtn" style="padding: 6px 12px; font-size: 11px; margin-right: 8px; border-radius: 9999px; background: rgba(102,88,246,0.1); color: var(--purple); border: 1px solid var(--purple); font-weight: 750;">📄 Solved Answers</button>
+            <button class="secondary-btn compact role-admin hidden" id="practiceHeaderReviewBtn" style="padding: 6px 12px; font-size: 11px; margin-right: 8px; border-radius: 9999px;">✎ Review &amp; Edit</button>
+            <span class="quiz-score"><b id="liveScore">0</b> XP</span>
+            <button class="icon-button" data-exit-quiz aria-label="Close quiz">×</button>
+          </div>
+        </div>
+        <div class="quiz-progress"><span id="quizProgress"></span></div>
+
+        <div id="quizStage" class="quiz-stage">
+          <section class="question-map" aria-label="Question navigation">
+            <div class="question-map-head">
+              <div class="question-map-topic"><p id="mapQuizTopic">Quadratic Equations</p><small id="mapQuizContext">Grade 10 · Mathematics</small></div>
+              <p class="question-map-label">QUESTION MAP</p>
+              <div class="map-progress-ring" id="mapProgressRing" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" style="--p:0"><strong id="mapProgressPercent">0/10</strong></div>
+            </div>
+            <div class="practice-set-bar" id="practiceSetBar">
+              <span class="set-bar-label">PRACTICE SET:</span>
+              <button type="button" class="set-pill active" id="setBtnTextbook" data-set-mode="textbook" data-set-count="all">📖 Textbook (All Exercise Qs)</button>
+              <button type="button" class="set-pill pro-pill" id="setBtnPro20" data-set-mode="important" data-set-count="20">⚡ Pro 20 Qs</button>
+              <button type="button" class="set-pill pro-pill" id="setBtnPro30" data-set-mode="important" data-set-count="30">⚡ Pro 30 Qs</button>
+              <button type="button" class="set-pill pro-pill" id="setBtnPro50" data-set-mode="important" data-set-count="50">⚡ Pro 50 Qs</button>
+            </div>
+            <div id="questionDots" class="question-dots"></div>
+          </section>
+
+          <section class="question-panel">
+            <div class="question-meta"><span id="questionNumber">QUESTION 1 OF 10</span><span id="timer">00:00</span></div>
+            <h2 id="questionText">Loading question…</h2>
+            <figure id="questionDiagram" class="question-diagram hidden" aria-label="Question diagram"></figure>
+            <div id="options" class="options" role="radiogroup" aria-label="Answer options"></div>
+            <div id="feedback" class="feedback" aria-live="polite"></div>
+            <div class="question-response">
+              <div class="question-actions">
+                <button id="prevButton" type="button" class="quiz-nav-btn prev-btn" aria-label="Previous Question" disabled>
+                  <span class="btn-arrow">←</span> <span class="btn-text">Previous Question</span>
+                </button>
+                <button id="skipButton" type="button" class="quiz-nav-btn skip-btn" aria-label="Skip Question">
+                  SKIP
+                </button>
+                <button id="nextButton" type="button" class="quiz-nav-btn next-btn" aria-label="Next Question" disabled>
+                  <span class="btn-text">Check answer</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <section id="emptyPractice" class="empty-practice hidden"><div class="empty-symbol">✦</div><span class="auth-kicker">CONTENT ROADMAP</span><h2 id="emptyTitle">Questions are coming soon</h2><p id="emptyCopy">This subject is ready in your learning path, but its question bank has not yet been added to the workbook.</p><button class="primary-btn" data-nav="home">Choose another subject</button></section>
+
+        <section id="resultPanel" class="result-panel hidden">
+          <div class="result-orbit">★</div>
+          <p class="eyebrow">PRACTICE COMPLETE</p>
+          <h2>Excellent momentum!</h2>
+          <p>You’ve strengthened your understanding of quadratic equations.</p>
+          <div class="result-score"><strong id="resultPercent">0%</strong><span id="resultCopy">0 of 10 correct</span></div>
+          <div class="result-pro-bridge" id="resultProBridge">
+            <span class="pro-bridge-label">⚡ PRO EXAM CHALLENGE</span>
+            <p>Ready for exam practice? Solve high-yield Pro questions for this chapter:</p>
+            <div class="pro-bridge-pills">
+              <button type="button" class="pro-bridge-pill" data-result-pro="20">⚡ Pro 20 Qs</button>
+              <button type="button" class="pro-bridge-pill" data-result-pro="30">⚡ Pro 30 Qs</button>
+              <button type="button" class="pro-bridge-pill" data-result-pro="50">⚡ Pro 50 Qs</button>
+            </div>
+          </div>
+          <div class="result-actions"><button class="primary-btn" data-restart>Try again</button><button class="secondary-btn" data-nav="home">Back to home</button></div>
+        </section>
+      </section>
+
+      <section id="progressView" class="view" data-view="progress">
+        <div class="page-heading"><p class="eyebrow">LEARNING INSIGHTS</p><h1>Your progress</h1><p>Small, consistent wins turn into mastery.</p></div>
+        
+        <div class="insight-grid">
+          <article class="insight-card large"><span>Overall accuracy</span><strong id="progressAccuracy">—</strong><div class="insight-bar"><i id="progressAccuracyBar"></i></div><p id="progressAccuracyText">Answer your first question to begin tracking.</p></article>
+          <article class="insight-card"><span>Questions completed</span><strong id="progressSolved">0</strong><p id="progressTotalCopy">across all subjects</p></article>
+          <article class="insight-card"><span>Correct answers</span><strong id="progressCorrect">0</strong><p>across all subjects</p></article>
+          <article class="insight-card"><span>Learning streak</span><strong>🔥 <span id="progressStreak">3</span></strong><p>days in a row</p></article>
+        </div>
+
+        <section class="progress-subjects" aria-labelledby="progressSubjectsHeading">
+          <div class="progress-subjects-heading"><div><span>SUBJECT DASHBOARD</span><h2 id="progressSubjectsHeading">Choose a subject</h2></div><p>Reset any subject to begin again.</p></div>
+          <div id="progressSubjectGrid" class="progress-subject-grid"></div>
+        </section>
+        
+        <div id="subjectChaptersProgressList" class="chapters-progress-list"></div>
+      </section>
+
+      <section id="papersView" class="view" data-view="papers">
+        <div class="page-heading">
+          <p class="eyebrow">OFFICIAL BOARD ARCHIVES · CLASS 10 &amp; 9</p>
+          <h1>Previous 10 Years Exam Papers</h1>
+          <p>Solve authentic CBSE board question papers from the past decade with verified step-by-step solutions.</p>
+        </div>
+
+        <div class="papers-filter-container">
+          <div class="papers-filter-group" id="papersSubjectFilters">
+            <span class="filter-group-label">Subject:</span>
+            <button type="button" class="filter-chip active" data-sub-filter="all">All Subjects</button>
+            <button type="button" class="filter-chip" data-sub-filter="Mathematics">Mathematics</button>
+            <button type="button" class="filter-chip" data-sub-filter="Science">Science</button>
+            <button type="button" class="filter-chip" data-sub-filter="Chemistry">Chemistry</button>
+          </div>
+
+          <div class="papers-filter-group" id="papersYearFilters">
+            <span class="filter-group-label">Year:</span>
+            <button type="button" class="filter-chip active" data-yr-filter="all">All (2015–2024)</button>
+            <button type="button" class="filter-chip" data-yr-filter="2024">2024</button>
+            <button type="button" class="filter-chip" data-yr-filter="2023">2023</button>
+            <button type="button" class="filter-chip" data-yr-filter="2022">2022</button>
+            <button type="button" class="filter-chip" data-yr-filter="2021">2021</button>
+            <button type="button" class="filter-chip" data-yr-filter="2020">2020</button>
+            <button type="button" class="filter-chip" data-yr-filter="2019">2019</button>
+            <button type="button" class="filter-chip" data-yr-filter="2018">2018</button>
+            <button type="button" class="filter-chip" data-yr-filter="2017">2017</button>
+            <button type="button" class="filter-chip" data-yr-filter="2016">2016</button>
+            <button type="button" class="filter-chip" data-yr-filter="2015">2015</button>
+          </div>
+        </div>
+
+        <div class="papers-status-bar" id="papersStatusBar">
+          <span id="papersCount">Showing 10 official CBSE board papers</span>
+          <span class="papers-note">Select any paper and click Solve to practice or generate step-by-step answers</span>
+        </div>
+
+        <div class="papers-grid" id="papersGrid">
+          <!-- Populated by renderPapersView() -->
+        </div>
+      </section>
+
+      <section id="profileView" class="view" data-view="profile">
+        <div class="profile-shell">
+          <div class="page-heading profile-heading"><p class="eyebrow">STUDENT PROFILE</p><h1>Your learning space</h1><p id="profileIntro">Choose the board, class, and subjects you want to practise.</p></div>
+          <article class="profile-card profile-hero-card">
+            <div class="profile-avatar user-initials">AS</div>
+            <div class="profile-hero-copy"><h2 class="user-name">Student</h2><p id="profileGrade">CBSE learner</p><span class="profile-level">Level 4 · Curious Explorer</span></div>
+            <div class="profile-hero-actions"><button class="secondary-btn compact" id="profileSaveSetup">Save setup</button><button class="primary-btn compact" id="profileStartSubject">Open subject</button></div>
+          </article>
+
+          <div class="profile-layout">
+            <section class="profile-panel setup-panel">
+              <div class="panel-heading"><span>LEARNING SETUP</span><h2>Create or update student path</h2><p>These selections decide which subjects, chapters, and uploaded source PDFs are shown in the app.</p></div>
+              <div class="setup-form-grid">
+                <label><span>Board</span><select id="profileBoardSelect"><option>CBSE</option><option>ICSE</option><option>State Board</option><option>NCERT</option></select></label>
+                <label><span>Class</span><select id="profileClassSelect"><option value="10" selected>Class 10</option><option value="8" class="legacy-grade-opt hidden">Class 8</option><option value="9" class="legacy-grade-opt hidden">Class 9</option></select></label>
+                <label><span>Preferred subject</span><select id="profileSubjectSelect"></select></label>
+              </div>
+              <div class="profile-actions-row"><button class="primary-btn compact" id="profileCreatePath">Create / update path</button><button class="secondary-btn compact" id="changeGradeProfile">Full onboarding</button></div>
+            </section>
+
+            <section class="profile-panel subject-manager-panel">
+              <div class="panel-heading"><span>SUBJECTS</span><h2>View all subjects</h2><p>Add subjects to Home and choose which one opens by default.</p></div>
+              <div id="profileSubjectLibrary" class="profile-subject-library"></div>
+              <div class="custom-subject-row"><input id="customSubjectInput" type="text" placeholder="Create custom subject, e.g. Economics"><button id="addCustomSubject">Add subject</button></div>
+            </section>
+          </div>
+
+          <div class="profile-quick-grid">
+            <article><span>Active setup</span><strong id="settingsGrade">Not selected</strong><small id="profileActiveSubject">Subject not selected</small></article>
+            <article><span>Learning goal</span><strong>All textbook exercises first</strong><small>Then unlock 20 important and 50 full-chapter practice.</small></article>
+            <article id="profilePlanCard"><span>Plan</span><strong id="profilePlanTitle">Free Learner</strong><small id="profilePlanDesc">Text Book Q&amp;A unlocked</small><button class="primary-btn compact" id="profilePlanAction" data-open-pro style="margin-top:6px;">Unlock Pro · ₹75/mo</button></article>
+            <article><span>Account</span><strong id="settingsEmail">Student account</strong><div class="account-actions"><button id="logoutButton">Sign out</button><button id="openDeleteAccount" class="danger-link" type="button">Delete account</button></div></article>
+            <article><span>Compliance</span><strong>Privacy &amp; Safety</strong><button id="openPrivacyPolicy" type="button">Privacy Policy</button></article>
+          </div>
+        </div>
+      </section>
+
+      <section id="adminView" class="view" data-view="admin">
+        <div class="page-heading admin-heading">
+          <div>
+            <p class="eyebrow">CONTENT REVIEW &amp; GENERATION</p>
+            <h1>Chapter approval queue</h1>
+            <p>Check generated questions before students can practise them, or browse a chapter PDF to generate.</p>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <button id="adminBrowsePdfBtn" class="primary-btn" style="display: inline-flex; align-items: center; gap: 6px;"><span>📄</span> Browse PDF &amp; Generate Q&amp;A</button>
+            <button id="adminRefresh" class="secondary-btn">Refresh queue</button>
+          </div>
+        </div>
+        
+        <div id="adminBulkActions" class="admin-bulk-actions hidden" style="margin-bottom: 1rem; display: flex; gap: 1rem; align-items: center; padding: 1rem; background: var(--surface); border-radius: var(--radius-md); border: 1px solid var(--border);">
+          <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;"><input type="checkbox" id="adminSelectAll" style="width:1.25rem;height:1.25rem;"> <strong>Select All</strong></label>
+          <div style="flex: 1;"></div>
+          <button class="secondary-btn compact" id="adminBulkDelete" disabled>Delete selected</button>
+          <button class="primary-btn compact" id="adminBulkPublish" disabled>Publish selected</button>
+        </div>
+
+        <div id="adminSubjectTabs" class="admin-subject-tabs hidden"></div>
+
+        <div id="adminRequestList" class="admin-request-list"><div class="admin-empty">No requests are waiting for review.</div></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button class="active" data-nav="home"><span>⌂</span>Home</button>
+      <button data-nav="practice"><span>✦</span>Practice</button>
+      <button data-nav="progress"><span>↗</span>Progress</button>
+      <button class="role-admin hidden" data-nav="admin"><span>✓</span>Review</button>
+      <button data-nav="profile"><span>☺</span>Profile</button>
+    </nav>
+  </div>
+
+  <div id="proModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="proTitle">
+    <div class="pro-modal">
+      <button class="modal-close" data-close-modal aria-label="Close">×</button>
+      <div class="pro-top-banner">
+        <span class="pro-kicker">UNLOCK ORBITLEARN PRO</span>
+      </div>
+      <h2 id="proTitle">Unlock Full 10 Years Q&amp;A &amp; AI Chalkboard</h2>
+      <p id="proModalSubtitle" class="pro-limit-subtitle">You've reached your free limit. Unlock unlimited step-by-step blackboard breakdowns for just ₹75/month.</p>
+      <p class="pro-confidence-lead" id="proConfidenceLead">Get complete, unhindered access to master Class 10 CBSE exams with confidence.</p>
+
+      <ul class="pro-benefit-list">
+        <li><span class="pro-check-badge">[ ✓ ]</span> <strong>10 Years Solved Board Papers &amp; Q&amp;A</strong></li>
+        <li><span class="pro-check-badge">[ ✓ ]</span> <strong>Unlimited AI Blackboard Explanations</strong></li>
+        <li><span class="pro-check-badge">[ ✓ ]</span> <strong>Step-by-Step Voiceover Solutions</strong></li>
+        <li><span class="pro-check-badge">[ ✓ ]</span> <strong>Zero Ads, Pure Textbook Focus</strong></li>
+      </ul>
+
+      <div class="pro-subscription-section" id="proPaidCheckoutSection">
+        <div class="pro-section-divider"><span>CHOOSE YOUR SUBSCRIPTION</span></div>
+
+        <div class="pro-plan-options" role="radiogroup" aria-label="Choose your subscription plan">
+          <label class="pro-plan-card selected" id="proPlanMonthlyCard" for="proPlanMonthly">
+            <input type="radio" name="orbitProPlan" id="proPlanMonthly" value="monthly" data-price="75" data-period="month" data-short="₹75/mo" checked>
+            <span class="pro-radio-indicator" aria-hidden="true"></span>
+            <div class="pro-plan-body">
+              <div class="pro-plan-title-row">
+                <strong class="pro-plan-name">MONTHLY PASS</strong>
+                <span class="pro-plan-tag popular">MOST POPULAR</span>
+              </div>
+              <div class="pro-plan-price-row">
+                <span class="pro-plan-amount">₹75 / month</span>
+              </div>
+            </div>
+          </label>
+
+          <label class="pro-plan-card" id="proPlanAnnualCard" for="proPlanAnnual">
+            <input type="radio" name="orbitProPlan" id="proPlanAnnual" value="annual" data-price="699" data-period="year" data-short="₹699/yr">
+            <span class="pro-radio-indicator" aria-hidden="true"></span>
+            <div class="pro-plan-body">
+              <div class="pro-plan-title-row">
+                <strong class="pro-plan-name">ANNUAL PASS</strong>
+                <span class="pro-plan-tag value">BEST VALUE</span>
+              </div>
+              <div class="pro-plan-price-row">
+                <span class="pro-plan-amount">₹699 / year</span>
+                <span class="pro-plan-save">(Save over 20%)</span>
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <div class="pro-dialog-actions">
+          <button class="primary-btn wide pro-buy-btn" id="subscribeProBtn" type="button">
+            <span class="pro-btn-main-text" id="subscribeProBtnMain">Upgrade to OrbitLearn Pro (₹75/mo)</span>
+            <small class="pro-btn-sub-text" id="subscribeProBtnSub">SUBSCRIBE NOW FOR ₹75/mo</small>
+          </button>
+          <button class="secondary-btn wide pro-maybe-later-btn" id="proMaybeLaterBtn" data-close-modal type="button">Maybe Later</button>
+        </div>
+
+        <div class="pro-footer-links">
+          <button type="button" class="pro-link-btn" id="restorePurchasesBtn">Restore Purchases</button>
+          <span class="pro-link-sep" aria-hidden="true">|</span>
+          <button type="button" class="pro-link-btn" id="proTermsLink">T&amp;C</button>
+        </div>
+      </div>
+
+      <!-- Early Access Waitlist View (shown when ENABLE_PAYMENTS === false) -->
+      <div class="pro-waitlist-section hidden" id="proWaitlistSection">
+        <div class="pro-section-divider"><span>JOIN PRO WAITLIST · ₹75/MO LAUNCHING SOON</span></div>
+        <div class="waitlist-form-group">
+          <label for="waitlistContactInput">WhatsApp Number or Email</label>
+          <input type="text" id="waitlistContactInput" placeholder="e.g., +91 98765 43210 or student@email.com" autocomplete="email">
+        </div>
+        <div class="waitlist-form-group">
+          <label for="waitlistFeedbackInput">Quick feedback (optional — unlocks +2 bonus days!)</label>
+          <input type="text" id="waitlistFeedbackInput" placeholder="Which subject or feature helped you most?" autocomplete="off">
+        </div>
+        <div class="pro-dialog-actions">
+          <button class="primary-btn wide pro-buy-btn" id="submitWaitlistBtn" type="button">
+            <span class="pro-btn-main-text" id="submitWaitlistBtnMain">🔔 Notify Me &amp; Unlock +2 Bonus Days</span>
+            <small class="pro-btn-sub-text" id="submitWaitlistBtnSub">FREE EARLY ACCESS EXTENSION · NO PAYMENT NEEDED</small>
+          </button>
+          <button class="secondary-btn wide pro-maybe-later-btn" data-close-modal type="button">Maybe Later</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="practiceChoiceModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="practiceChoiceTitle">
+    <div class="practice-choice-modal">
+      <button class="modal-close" id="closePracticeChoiceModal" type="button" aria-label="Close">×</button>
+      <div class="practice-choice-head">
+        <span class="auth-kicker" id="practiceChoiceKicker">MATHEMATICS · CLASS 10</span>
+        <h2 id="practiceChoiceTitle">Chapter 4: Quadratic Equations</h2>
+        <p class="practice-choice-subtitle" id="practiceChoiceSubtitle">Choose how to generate this chapter:</p>
+      </div>
+
+      <div class="practice-modes-container">
+        <!-- Option 1: Free Text Book Q&A Generation -->
+        <label class="practice-mode-card selected" id="modeCardTextbook" for="modeRadioTextbook">
+          <input type="radio" name="practiceOption" id="modeRadioTextbook" value="textbook" checked>
+          <div class="mode-card-body">
+            <div class="mode-card-top">
+              <div class="mode-icon-circle mint">📖</div>
+              <div class="mode-title-wrap">
+                <span class="mode-badge free">FREE · FOR ALL STUDENTS</span>
+                <h3>1. Free Text Book Q&amp;A Generation</h3>
+              </div>
+            </div>
+            <p class="mode-card-desc">All official textbook exercises and questions in standard curriculum order with step-by-step verified solutions.</p>
+            <div class="mode-card-meta">
+              <span id="textbookQCountBadge">All Exercise Questions</span>
+              <span>Sequential Order</span>
+            </div>
+          </div>
+        </label>
+
+        <!-- Option 2: Subscribe for Pro (Important Q&A) -->
+        <label class="practice-mode-card locked" id="modeCardImportant" for="modeRadioImportant">
+          <input type="radio" name="practiceOption" id="modeRadioImportant" value="important">
+          <div class="mode-card-body">
+            <div class="mode-card-top">
+              <div class="mode-icon-circle amber">⚡</div>
+              <div class="mode-title-wrap">
+                <span class="mode-badge pro" id="importantBadge">🔒 PRO · ₹75/mo</span>
+                <h3>2. Subscribe for Pro (Important Q&amp;A)</h3>
+              </div>
+            </div>
+            <p class="mode-card-desc" id="importantDesc">High-yield questions from the rest of the chapter covering core concepts, formulas, and advanced problem-solving.</p>
+            
+            <!-- Question count pills for subscribed students -->
+            <div class="important-count-selector hidden" id="importantCountSelector">
+              <span class="selector-label">Select practice size:</span>
+              <div class="count-pill-group">
+                <label class="count-pill"><input type="radio" name="importantSetSize" value="20" checked><span>20 Qs</span></label>
+                <label class="count-pill"><input type="radio" name="importantSetSize" value="30"><span>30 Qs</span></label>
+                <label class="count-pill"><input type="radio" name="importantSetSize" value="50"><span>50 Qs</span></label>
+              </div>
+            </div>
+
+            <!-- Lock banner when not subscribed -->
+            <div class="mode-lock-banner" id="modeLockBanner">
+              <span class="lock-icon">🔒</span>
+              <span class="lock-text">Exclusive · <strong>₹75/mo Unlock</strong></span>
+              <button type="button" class="lock-unlock-btn" id="choiceUnlockBtn">Unlock</button>
+            </div>
+          </div>
+        </label>
+      </div>
+
+      <div class="practice-choice-footer">
+        <button class="primary-btn wide" id="startChosenPracticeBtn">Generate &amp; Start Free Practice <span>→</span></button>
+        <button class="secondary-btn wide role-admin hidden" id="adminBrowsePdfChoiceBtn" style="margin-top: 8px; border: 1.5px dashed var(--purple); color: var(--purple); font-weight: 750;">📄 Browse PDF &amp; Generate Exact Exercise Q&amp;A</button>
+        <button class="secondary-btn wide role-admin hidden" id="adminPublishChoiceBtn" style="margin-top: 8px; background: #ecfdf5; color: #047857; border: 1.5px solid #10b981; font-weight: 750;">✓ Publish Questions for All Students</button>
+        <button class="secondary-btn wide role-admin hidden" id="adminReviewChoiceBtn" style="margin-top: 8px;">✎ Review &amp; Edit Q&amp;A for this chapter</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="comingSoonModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="comingSoonTitle">
+    <div class="coming-soon-modal">
+      <button class="modal-close" id="closeComingSoonModal" type="button" aria-label="Close">×</button>
+      <div class="coming-soon-symbol">⏳</div>
+      <span class="auth-kicker">CURRICULUM ROADMAP</span>
+      <h2 id="comingSoonTitle">Content Coming Soon</h2>
+      <p id="comingSoonCopy">Our educational team and teachers are currently curating verified textbook Q&amp;A and important practice questions for this chapter. Please explore our available chapters in the meantime!</p>
+      <div class="coming-soon-actions">
+        <button class="primary-btn wide" id="comingSoonBackBtn">Explore Available Chapters <span>→</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="chapterModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="chapterModalTitle">
+    <div class="chapter-modal">
+      <button class="modal-close" id="closeChapterModal" type="button" aria-label="Close">×</button>
+      <span class="auth-kicker">ADMIN CHAPTER STUDIO</span>
+      <h2 id="chapterModalTitle">Generate Chapter Material from Textbook PDF</h2>
+      <p class="chapter-modal-copy">Browse and upload the official NCERT / textbook chapter PDF. The system extracts and generates <strong>100% accurate Text Book Exercise Q&amp;A</strong> with step-by-step solutions, plus <strong>Important Chapter Practice packs</strong> for review.</p>
+      <form id="chapterForm" class="chapter-form">
+        <div class="chapter-form-row">
+          <label><span>Curriculum / board</span><input id="chapterCurriculum" maxlength="40" required readonly style="background-color: #f3f4f6; color: #6b7280; cursor: not-allowed; pointer-events: none;"></label>
+          <label><span>Class</span><input id="chapterGrade" required readonly style="background-color: #f3f4f6; color: #6b7280; cursor: not-allowed; pointer-events: none;"></label>
+        </div>
+        <label><span>Subject</span><input id="chapterSubject" maxlength="60" required readonly style="background-color: #f3f4f6; color: #6b7280; cursor: not-allowed; pointer-events: none;"></label>
+        <label><span>Chapter name</span><select id="chapterName" required></select></label>
+        <input type="hidden" id="chapterNumber" required>
+        <input type="hidden" id="chapterSourceUrl">
+        <div id="approvedSourcePanel" class="approved-source-panel"></div>
+
+        <div class="chapter-source-upload-box" style="margin: 12px 0; padding: 16px; border: 2px dashed #6366f1; border-radius: 14px; background: rgba(99, 102, 241, 0.04); text-align: center;">
+          <div style="font-size: 28px; margin-bottom: 4px;">📄</div>
+          <label for="chapterSourceFile" style="cursor: pointer; display: block;">
+            <span style="font-weight: 800; font-size: 13px; color: #4f46e5; display: block; margin-bottom: 4px;">Browse Textbook Chapter PDF</span>
+            <span style="font-size: 11px; color: var(--muted); display: block; margin-bottom: 10px;">Select your NCERT / curriculum chapter PDF or text source</span>
+            <input id="chapterSourceFile" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp,text/plain" style="margin: 0 auto; max-width: 280px; font-size: 11px;">
+          </label>
+        </div>
+
+        <div class="accuracy-guarantee-badge" style="margin: 8px 0 14px; padding: 10px 14px; border-radius: 12px; background: #ecfdf5; border: 1.5px solid #10b981; display: flex; align-items: flex-start; gap: 10px;">
+          <span style="font-size: 18px; line-height: 1;">🎯</span>
+          <div>
+            <strong style="display: block; font-size: 12px; color: #047857; margin-bottom: 2px;">100% Accurate Exercise Section Extraction</strong>
+            <span style="display: block; font-size: 11px; color: #065f46; line-height: 1.4;">Extracts all questions directly from the official textbook Exercise section (e.g., Exercise 1.1, 1.2, etc.) with exact problem numbers, formulas, and verified step-by-step solutions for students.</span>
+          </div>
+        </div>
+        <div class="admin-dual-gen-info" style="margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: rgba(102,88,246,0.08); border: 1px solid rgba(102,88,246,0.2);">
+          <strong style="display:block; font-size: 11px; color: var(--purple); margin-bottom: 4px;">⚡ Dual Generation Package:</strong>
+          <span style="display:block; font-size: 11px; color: var(--text);">1. <strong>Text Book Q&amp;A:</strong> All textbook exercises for all students</span>
+          <span style="display:block; font-size: 11px; color: var(--text); margin-top: 3px;">2. <strong>Important Q&amp;A:</strong> Extra conceptual practice for Pro subscribers (Select size below)</span>
+        </div>
+        <fieldset class="question-count-field" id="supplementCountField"><legend>Important practice pack size</legend><div class="count-options"><label class="supplement-option important-option"><input type="radio" name="questionCount" value="20" checked><span><strong>20</strong><small>Important Qs</small></span></label><label class="supplement-option"><input type="radio" name="questionCount" value="30"><span><strong>30</strong><small>Extended Qs</small></span></label><label class="supplement-option full-option"><input type="radio" name="questionCount" value="50"><span><strong>50</strong><small>Full Chapter</small></span></label></div></fieldset>
+        <div id="generationSummary" class="generation-summary" aria-live="polite"></div>
+        <p id="chapterFormError" class="form-error" role="alert"></p>
+        <button id="generateChapterSubmit" class="primary-btn wide" type="submit">Generate Both Q&amp;A Sets at Once <span>→</span></button>
+      </form>
+    </div>
+  </div>
+
+  <div id="reviewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+    <div class="review-modal">
+      <button class="modal-close" id="closeReviewModal" type="button" aria-label="Close">×</button>
+      <div id="reviewModalBody"></div>
+    </div>
+  </div>
+
+  <div id="privacyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+    <div class="policy-modal">
+      <button class="modal-close" id="closePrivacyModal" type="button" aria-label="Close">×</button>
+      <div class="policy-head">
+        <span class="auth-kicker">DATA PROTECTION &amp; STUDENT PRIVACY</span>
+        <h2 id="privacyTitle">OrbitLearn Privacy Policy</h2>
+        <small>Last updated: October 2026 · Compliant with Google Play Families &amp; COPPA Guidelines</small>
+      </div>
+      <div class="policy-content">
+        <section>
+          <h3>1. Our Commitment to Student Safety</h3>
+          <p>OrbitLearn ("we", "our") provides self-paced curriculum question banks for secondary school students (Classes 8, 9, and 10). We are dedicated to child privacy, data transparency, and safety.</p>
+        </section>
+        <section>
+          <h3>2. What Information We Collect</h3>
+          <ul>
+            <li><strong>Account Credentials:</strong> Student display name and email address used for secure cloud authentication via Firebase.</li>
+            <li><strong>Curriculum Preferences:</strong> Selected academic board (CBSE, ICSE, etc.), class grade, and chosen subjects.</li>
+            <li><strong>Practice Progress:</strong> Quiz answers, mastery percentages, XP, streak counter, and textbook chapter practice sessions.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>3. Zero Advertising &amp; Non-Sale of Data</h3>
+          <p>We <strong>do not sell, rent, or trade</strong> student personal data to any third parties. OrbitLearn contains no third-party ad networks, no behavior tracking, and no commercial data profiling.</p>
+        </section>
+        <section>
+          <h3>4. Third-Party Infrastructure</h3>
+          <p>We use Google Firebase Authentication and Google Cloud Functions for secure password management and cross-device sync. Data transmission is encrypted using TLS/HTTPS.</p>
+        </section>
+        <section>
+          <h3>5. Families &amp; Children's Privacy</h3>
+          <p>We do not request device location, contacts, camera, or microphone permissions. OrbitLearn complies with Google Play’s Families Policy and applicable student privacy regulations.</p>
+        </section>
+        <section>
+          <h3>6. Permanent Data &amp; Account Deletion</h3>
+          <p>You have the absolute right to delete your personal data at any time. You can permanently erase your account, all quiz results, and study records using the in-app <strong>Delete Account</strong> option under Profile Settings, or by contacting our data protection officer at <strong>privacy@orbitlearn.com</strong>.</p>
+        </section>
+      </div>
+      <div class="policy-footer">
+        <button class="primary-btn wide" id="dismissPrivacyModal" type="button">I Understand &amp; Agree</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deleteAccountModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteAccountTitle">
+    <div class="delete-account-modal">
+      <button class="modal-close" id="closeDeleteAccountModal" type="button" aria-label="Close">×</button>
+      <div class="delete-icon">⚠️</div>
+      <span class="auth-kicker danger-kicker">PERMANENT DELETION</span>
+      <h2 id="deleteAccountTitle">Delete Your Account?</h2>
+      <p class="delete-copy">Are you sure you want to permanently delete your OrbitLearn student account? This action cannot be undone.</p>
+      <div class="delete-warning-box">
+        <ul>
+          <li>All your practice progress, scores, and streak data will be wiped.</li>
+          <li>Your saved sessions and customized learning path will be erased.</li>
+          <li>Your authentication credentials will be deleted from our cloud servers.</li>
+        </ul>
+      </div>
+      <div class="delete-confirm-prompt">
+        <p>Type <strong>DELETE</strong> below to confirm:</p>
+        <input type="text" id="deleteConfirmInput" placeholder="DELETE" autocomplete="off" autocapitalize="characters">
+      </div>
+      <div class="delete-modal-actions">
+        <button class="secondary-btn" id="cancelDeleteAccount" type="button">Cancel</button>
+        <button class="danger-btn" id="confirmDeleteAccount" type="button" disabled>Permanently Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="paperSolutionsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="paperSolutionsTitle">
+    <div class="paper-solutions-modal">
+      <button class="modal-close" id="closePaperSolutionsModal" type="button" aria-label="Close">×</button>
+      <div class="paper-solutions-head">
+        <span class="auth-kicker" id="paperSolutionsKicker">OFFICIAL CBSE ARCHIVE · 100% VERIFIED SOLUTIONS</span>
+        <h2 id="paperSolutionsTitle">CBSE 2024 Class 10 Mathematics Standard</h2>
+        <div class="paper-solutions-meta" id="paperSolutionsMeta">
+          <span class="paper-meta-pill" id="solCode">Set 30/1/1</span>
+          <span class="paper-meta-pill" id="solMarks">80 Marks</span>
+          <span class="paper-meta-pill" id="solTime">3 Hours</span>
+          <span class="paper-verified-tag">✓ Step-by-Step Marking Scheme</span>
+        </div>
+      </div>
+      <div class="paper-solutions-list" id="paperSolutionsList">
+        <!-- Rendered solution cards -->
+      </div>
+      <div class="paper-solutions-footer">
+        <button class="secondary-btn" id="printPaperBtn" type="button">Print / Save Sheet ⎙</button>
+        <button class="primary-btn" id="startPaperPracticeFromModalBtn" type="button">Solve This Paper <span>→</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Dashboard Launcher FAB for AI Math Blackboard -->
+  <button type="button" id="mathBlackboardFab" class="math-blackboard-fab" data-open-math-input aria-label="Ask AI Math Blackboard" title="Open AI Math Blackboard">
+    <span class="fab-chalk-icon" aria-hidden="true">📐</span>
+    <span class="fab-label">AI Blackboard</span>
+  </button>
+
+  <!-- Phase 1: Floating Modal Component (MathInputModal) -->
+  <div id="mathInputModal" class="modal-backdrop math-input-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mathInputModalTitle">
+    <div class="math-input-modal" id="mathInputModalCard">
+      <div class="math-input-modal-header" id="mathInputDragHandle">
+        <div class="math-input-title-group">
+          <span class="math-blackboard-kicker">✨ CLASS 10 AI TUTOR</span>
+          <h2 id="mathInputModalTitle">AI Math Blackboard</h2>
+          <p class="math-input-subtitle">Snap, upload, paste, or type any question for a simple step-by-step explanation.</p>
+        </div>
+        <button class="modal-close math-modal-close" id="closeMathInputModal" type="button" aria-label="Close AI Math Blackboard modal">×</button>
+      </div>
+
+      <div class="math-input-modal-body">
+        <!-- Mobile-First 4-Button Input Bar (2x2 on mobile, 4-col on desktop) -->
+        <div class="math-input-4grid" role="group" aria-label="Question input methods">
+          <button type="button" class="math-4btn" id="cameraMathPhotoBtn">
+            <span class="math-4btn-icon" aria-hidden="true">📷</span>
+            <strong>Camera</strong>
+            <small>Snap photo</small>
+          </button>
+
+          <button type="button" class="math-4btn" id="uploadMathImageBtn">
+            <span class="math-4btn-icon" aria-hidden="true">🖼️</span>
+            <strong>Gallery</strong>
+            <small>Upload image</small>
+          </button>
+
+          <button type="button" class="math-4btn" id="pasteMathImageBtn">
+            <span class="math-4btn-icon" aria-hidden="true">📋</span>
+            <strong>Paste</strong>
+            <small>Image or text</small>
+          </button>
+
+          <button type="button" class="math-4btn" id="typeMathQuestionBtn">
+            <span class="math-4btn-icon" aria-hidden="true">⌨️</span>
+            <strong>Type</strong>
+            <small>Write question</small>
+          </button>
+        </div>
+
+        <input type="file" id="mathCameraFileInput" accept="image/*" capture="environment" class="hidden" aria-hidden="true">
+        <input type="file" id="mathImageFileInput" accept="image/png,image/jpeg,image/webp,image/*" class="hidden" aria-hidden="true">
+
+        <!-- Clean Preview Thumbnail with Corner "×" Remove Badge -->
+        <div id="mathImagePreviewContainer" class="math-thumb-preview-card hidden" role="region" aria-label="Selected question preview">
+          <div class="math-thumb-frame">
+            <img id="mathImagePreview" src="" alt="Selected question thumbnail">
+            <button type="button" class="math-thumb-remove-badge" id="clearMathImageBtn" aria-label="Remove selected image" title="Remove image">×</button>
+          </div>
+          <div class="math-thumb-meta-row">
+            <span id="mathImageMeta" class="math-image-meta-badge">✓ New Question Loaded</span>
+            <button type="button" class="math-thumb-crop-link" id="recropMathImageBtn">✂️ Crop</button>
+          </div>
+        </div>
+
+        <!-- Quick Text Box (toggled/focused via "Type" or always editable) -->
+        <div class="math-input-note-field math-type-box hidden" id="mathInputNoteContainer">
+          <label for="mathInputPrompt">Type or edit your question</label>
+          <div class="math-type-input-wrap">
+            <input type="text" id="mathInputPrompt" placeholder="e.g., Solve 2x² - 5x + 3 = 0 or CuO + H₂ → Cu + H₂O" autocomplete="off">
+            <button type="button" class="math-type-clear-btn hidden" id="clearMathPromptBtn" aria-label="Clear typed question">×</button>
+          </div>
+        </div>
+
+        <!-- Graceful Fallback UI State for Unclear / Non-Math Input -->
+        <div id="mathInputFallbackBanner" class="math-fallback-banner hidden" role="alert" aria-live="assertive">
+          <div class="math-fallback-icon" aria-hidden="true">🔍</div>
+          <div class="math-fallback-content">
+            <strong id="mathFallbackMessage">"Oops! This doesn't look like a clear math problem. Try snapping a sharper photo or typing it directly."</strong>
+            <div class="math-fallback-actions">
+              <button type="button" class="primary-btn compact" id="fallbackPasteTextBtn">⌨️ Type Question</button>
+              <button type="button" class="secondary-btn compact" id="fallbackTrySampleEqBtn">∑ Sample</button>
+            </div>
+          </div>
+        </div>
+
+        <p id="mathInputStatusMsg" class="math-input-status" aria-live="polite"></p>
+
+        <!-- Free Tier Daily Limit & Pro Upgrade Strip -->
+        <div id="mathFreeTierBar" class="math-free-tier-bar">
+          <div class="math-free-tier-info">
+            <span class="math-free-tier-dot"></span>
+            <span id="mathFreeTierText">Free Tier: 3 of 3 daily explanations left</span>
+          </div>
+          <button type="button" class="math-free-tier-upgrade-btn" id="mathFreeTierUpgradeBtn">Unlock Pro</button>
+        </div>
+      </div>
+
+      <div class="math-input-modal-footer">
+        <button type="button" class="secondary-btn" id="cancelMathInputBtn">Cancel</button>
+        <button type="button" class="primary-btn explain-blackboard-btn" id="explainOnBlackboardBtn" disabled>
+          <span class="bb-btn-sparkle">✨</span>
+          <span>Explain on Blackboard</span>
+          <span class="btn-arrow">→</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Screenshot Region Capture / Cropper Overlay -->
+  <div id="screenshotRegionOverlay" class="screenshot-region-overlay hidden" role="dialog" aria-modal="true" aria-label="Select screenshot region">
+    <div class="region-overlay-topbar">
+      <div class="region-overlay-instructions">
+        <span class="region-badge">✂️ REGION SNIPPER</span>
+        <span id="regionInstructionText">Drag across the math question or diagram to select a region</span>
+      </div>
+      <div class="region-overlay-actions">
+        <span id="regionDimensionsBadge" class="region-dim-pill">0 × 0 px</span>
+        <button type="button" class="secondary-btn compact" id="useFullCaptureBtn">Use Full Image</button>
+        <button type="button" class="primary-btn compact" id="confirmRegionCropBtn" disabled>✓ Capture Selection</button>
+        <button type="button" class="secondary-btn compact" id="cancelRegionCropBtn">✕ Cancel</button>
+      </div>
+    </div>
+    <div class="region-canvas-viewport" id="regionCanvasViewport">
+      <div class="region-stage-wrapper" id="regionStageWrapper">
+        <canvas id="regionCaptureCanvas"></canvas>
+        <div id="regionSelectionBox" class="region-selection-box hidden">
+          <span class="region-handle nw"></span>
+          <span class="region-handle ne"></span>
+          <span class="region-handle sw"></span>
+          <span class="region-handle se"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 3: Clean Single-Screen Textbook Explanation & Voice Player -->
+  <div id="blackboardPlayerModal" class="modal-backdrop blackboard-player-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="blackboardPlayerTitle">
+    <div class="blackboard-player-shell textbook-theme clean-explanation-shell" id="blackboardPlayerShell">
+      <!-- Minimal Single-Row Header: Chapter Title (shown once) + Close -->
+      <header class="blackboard-player-topbar clean-bb-topbar">
+        <h2 id="blackboardPlayerTitle" class="clean-bb-title">Step-by-Step Explanation</h2>
+        <button type="button" class="modal-close bb-close-btn" id="closeBlackboardPlayer" aria-label="Close Explanation">×</button>
+      </header>
+
+      <!-- Pinned Question Banner: Always Visible Even When Scrolling or Generating Steps -->
+      <section class="clean-bb-pinned-question" id="bbPinnedQuestion" aria-label="Question">
+        <span class="clean-bb-q-badge">Q</span>
+        <div id="bbPinnedQuestionText" class="clean-bb-pinned-q-text"></div>
+      </section>
+
+      <!-- Unified Single-Sheet Textbook Solution Area -->
+      <div class="blackboard-canvas-stage clean-bb-stage" id="blackboardCanvasStage">
+        <canvas id="blackboardCanvas" class="hidden" width="1120" height="620" aria-hidden="true"></canvas>
+        <div id="bbExplanationBoard" class="clean-bb-board" aria-live="polite"></div>
+      </div>
+
+      <!-- Compact Voice Volume + Minimal 3-Button Student Control Bar -->
+      <footer class="clean-bb-voice-footer" id="bbVoiceoverBanner">
+        <div class="bb-volume-controls clean-bb-volume-bar" role="group" aria-label="Voice volume controls">
+          <button type="button" class="bb-mute-toggle" id="bbMuteBtn" aria-label="Mute or unmute voice" title="Mute / Unmute">🔊</button>
+          <button type="button" class="bb-vol-step-btn" id="bbVolDownBtn" aria-label="Decrease voice volume" title="Volume Down">−</button>
+          <input type="range" id="bbVolumeSlider" class="bb-volume-slider" min="0" max="100" step="5" value="100" aria-label="Voice volume percentage">
+          <button type="button" class="bb-vol-step-btn" id="bbVolUpBtn" aria-label="Increase voice volume" title="Volume Up">+</button>
+          <span id="bbVolumePctBadge" class="bb-volume-pct">100%</span>
+        </div>
+
+        <div class="clean-bb-action-bar" role="toolbar" aria-label="Explanation actions">
+          <button type="button" class="clean-bb-action-btn" id="bbSaveNotebookBtn" aria-label="Save to Saved Notes">
+            <span id="bbSaveNotebookIcon">📓</span>
+            <span id="bbSaveNotebookLabel">Save</span>
+          </button>
+          <button type="button" class="clean-bb-action-btn" id="bbRepeatSimplifyBtn" aria-label="Repeat or simplify explanation">
+            <span id="bbRepeatSimplifyIcon">↺</span>
+            <span id="bbRepeatSimplifyLabel">Repeat / Simplify</span>
+          </button>
+          <button type="button" class="clean-bb-action-btn primary-clear" id="bbClearNewBtn" aria-label="Clear and start a new question">
+            <span>✨</span>
+            <span>Clear / New</span>
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script>window.addEventListener('error', function (event) { document.body.dataset.appError = event.message + ' @ ' + event.lineno; });</script>
+  <script src="config.js?v=17"></script>
+  <script src="approved-sources.js?v=4"></script>
+  <script src="cloud-service.v2.js?v=18"></script>
+  <script src="data.js?v=15"></script>
+  <script src="past-papers.js?v=1"></script>
+  <script src="app.js?v=36"></script>
+  <script src="math-blackboard.js?v=16"></script>
+</body>
+</html>

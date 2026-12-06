@@ -1,0 +1,18 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Billing records are written by the Admin SDK in Cloud Functions only.
+    match /orbitBillingEntitlements/{uid} {
+      allow read, write: if false;
+    }
+
+    match /orbitBillingPayments/{paymentId} {
+      allow read, write: if false;
+    }
+
+    match /orbitBillingRefunds/{paymentIntentId} {
+      allow read, write: if false;
+    }
+  }
+}

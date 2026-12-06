@@ -1,0 +1,103 @@
+plugins {
+    id 'com.android.application'
+}
+
+def releaseSigningProperties = new Properties()
+def releaseSigningPropertiesPath = System.getenv('ORBITLEARN_SIGNING_PROPERTIES')
+    ?: providers.gradleProperty('releaseSigningProperties').orNull
+if (releaseSigningPropertiesPath) {
+    def signingPropertiesFile = new File(releaseSigningPropertiesPath)
+    if (!signingPropertiesFile.isFile()) {
+        throw new GradleException('ORBITLEARN_SIGNING_PROPERTIES does not point to a file.')
+    }
+    signingPropertiesFile.withInputStream { releaseSigningProperties.load(it) }
+}
+def releaseSigningReady = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword']
+        .every { releaseSigningProperties.getProperty(it) }
+
+android {
+	namespace "com.orbitlearn.education"
+    compileSdkVersion 36
+
+    defaultConfig {
+        applicationId 'com.orbitlearn.education'
+        minSdkVersion 23
+        //noinspection ExpiringTargetSdkVersion,ExpiredTargetSdkVersion
+        targetSdkVersion 36
+        versionCode 28
+        versionName "1.27.0"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        release {
+            if (releaseSigningReady) {
+                storeFile file(releaseSigningProperties.getProperty('storeFile'))
+                storePassword releaseSigningProperties.getProperty('storePassword')
+                keyAlias releaseSigningProperties.getProperty('keyAlias')
+                keyPassword releaseSigningProperties.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview'
+        }
+
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (releaseSigningReady) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    sourceSets {
+        main {
+            assets {
+                exclude 'public/**'
+                exclude '**/serve.ps1'
+                exclude '**/*.apk'
+                exclude '**/preview-*.png'
+                exclude '**/check2.png'
+                exclude '**/selftest.png'
+                exclude '**/verification-progress.png'
+                exclude '**/orbit-answer-14.png'
+                exclude '**/orbit-home-14.png'
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError true
+    }
+
+    buildFeatures {
+        buildConfig = false
+    }
+}
+
+dependencies {
+    // TODO: dependencies
+}
+
+tasks.register('verifyReleaseSigning') {
+    doLast {
+        if (!releaseSigningReady) {
+            throw new GradleException('Set ORBITLEARN_SIGNING_PROPERTIES to a private release-signing properties file before building release.')
+        }
+    }
+}
+
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+    dependsOn tasks.named('verifyReleaseSigning')
+}
