@@ -18,3 +18,6 @@ Thumbs.db
 .temp_chrome_test/
 .temp_edge/
 dom.html
+
+# Local generator trial output (scripts/try-generate.js)
+trial-*.json

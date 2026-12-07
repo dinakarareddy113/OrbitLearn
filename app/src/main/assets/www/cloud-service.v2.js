@@ -315,14 +315,34 @@
     if (!session?.idToken && !session?.refreshToken) throw Object.assign(new Error('Please sign in again.'), { status: 401 });
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
     if (session.idToken) headers.Authorization = `Bearer ${session.idToken}`;
+    const adminSession = path.startsWith('/admin/') ? readAdminSession() : null;
+    if (adminSession) headers['X-Orbit-Admin-Session'] = adminSession.token;
     const response = await fetch(`${String(config.contentBase).replace(/\/$/, '')}${path}`, { ...options, headers });
-    if (response.status === 401 && retry && session.refreshToken) {
+    const result = await response.json().catch(() => null);
+    // A 401 with a code is the admin PIN lock (wrong PIN, locked tools), not an expired sign-in:
+    // don't refresh and resend, or one wrong PIN would count twice.
+    if (response.status === 401 && !result?.code && retry && session.refreshToken) {
       await refreshToken();
       return contentApi(path, options, false);
     }
-    const result = await response.json().catch(() => null);
+    if (result?.code === 'admin_locked') {
+      clearAdminSession();
+      window.dispatchEvent(new CustomEvent('orbit-admin-locked'));
+    }
     if (!response.ok) throw Object.assign(new Error(result?.error || 'Could not load chapter questions.'), { status: response.status, code: result?.code || '' });
     return result;
+  }
+
+  // The admin PIN session (POST /admin/unlock). Held in memory only: a reload, an app restart or a new
+  // sign-in always starts with admin tools locked, and the admin has to ask for them again with the PIN.
+  let adminSession = null;
+  try { sessionStorage.removeItem('orbitAdminSession'); } catch (_) {} // left by an earlier version
+  function readAdminSession() {
+    if (adminSession?.token && adminSession.uid === auth()?.uid && Date.parse(adminSession.expiresAt) > Date.now()) return adminSession;
+    return null;
+  }
+  function clearAdminSession() {
+    adminSession = null;
   }
 
   /** Reads the admin claim from the signed-in token, for showing admin screens. The server checks it again. */
@@ -336,15 +356,47 @@
     }
   }
 
-  /** Refreshes the token (to pick up a newly granted admin claim) and reports whether this account is an admin. */
-  async function checkAdmin() {
-    if (!enabled() || !auth()?.refreshToken) return false;
-    try {
-      await refreshToken();
-    } catch (_) {
-      // Keep the current token.
+  /** True when the signed-in account carries the admin claim. No network call; the server checks it again. */
+  function isAdminAccount() {
+    return enabled() && tokenClaims().admin === true;
+  }
+
+  /**
+   * Admin status: { admin, unlocked, pinSet, lockedUntil }. Admin tools show only when unlocked with the PIN.
+   * Students (no admin claim) get { admin: false } without any request to the server.
+   * refresh: true first refreshes the sign-in token, to pick up a newly granted admin claim.
+   */
+  async function checkAdmin({ refresh = false } = {}) {
+    if (!enabled() || !auth()?.refreshToken) return { admin: false, unlocked: false };
+    if (refresh) {
+      try { await refreshToken(); } catch (_) { /* keep the current token */ }
     }
-    return tokenClaims().admin === true;
+    if (tokenClaims().admin !== true) {
+      clearAdminSession();
+      return { admin: false, unlocked: false };
+    }
+    if (!refresh && !readAdminSession()) return { admin: true, unlocked: false };
+    try {
+      const me = await contentApi('/admin/me');
+      if (!me.unlocked) clearAdminSession();
+      return { admin: true, unlocked: Boolean(me.unlocked), pinSet: Boolean(me.pinSet), lockedUntil: me.lockedUntil || null };
+    } catch (_) {
+      return { admin: true, unlocked: false };
+    }
+  }
+
+  async function unlockAdmin(pin) {
+    const result = await contentApi('/admin/unlock', { method: 'POST', body: JSON.stringify({ pin: String(pin || '') }) });
+    adminSession = { token: result.token, expiresAt: result.expiresAt, uid: auth()?.uid };
+    return result;
+  }
+
+  async function lockAdmin() {
+    try {
+      if (readAdminSession()) await contentApi('/admin/lock', { method: 'POST', body: '{}' });
+    } finally {
+      clearAdminSession();
+    }
   }
 
   const content = Object.freeze({
@@ -367,7 +419,7 @@
       },
       jobs: chapterId => contentApi(`/admin/jobs${chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : ''}`),
       job: jobId => contentApi(`/admin/jobs/${encodeURIComponent(jobId)}`),
-      startJob: (chapterId, poolSize) => contentApi('/admin/jobs', { method: 'POST', body: JSON.stringify({ chapterId, poolSize }) }),
+      startJob: chapterId => contentApi('/admin/jobs', { method: 'POST', body: JSON.stringify({ chapterId }) }),
       saveQuestion: (jobId, questionId, fields) => contentApi(`/admin/jobs/${encodeURIComponent(jobId)}/questions/${encodeURIComponent(questionId)}`, { method: 'POST', body: JSON.stringify(fields) }),
       deleteQuestion: (jobId, questionId) => contentApi(`/admin/jobs/${encodeURIComponent(jobId)}/questions/${encodeURIComponent(questionId)}/delete`, { method: 'POST', body: '{}' }),
       addQuestion: (jobId, fields) => contentApi(`/admin/jobs/${encodeURIComponent(jobId)}/questions`, { method: 'POST', body: JSON.stringify(fields) }),
@@ -476,6 +528,7 @@
 
   function signOut() {
     localStorage.removeItem(storageKeys.auth);
+    clearAdminSession();
     setLocalSessionId('');
   }
   function isAuthenticated() { return Boolean(auth()?.idToken); }
@@ -497,5 +550,5 @@
     }
   }
 
-  window.OrbitCloud = Object.freeze({ enabled: enabled(), isAuthenticated, authenticate, sendEmailVerification, lookupAccount, registerActiveSession, verifyActiveSession, getLocalSessionId, sendPasswordReset, saveProfile, loadProgress, saveProgress, createChapterRequest, uploadSource, listRequests, reviewRequest, getBank, getBillingEntitlement, startBillingTrial, claimWaitlistBonus, createRazorpaySubscription, verifyRazorpayPayment, cancelRazorpaySubscription, verifyPlayPurchase, getFirestoreDocument, content, checkAdmin, tokenClaims, signOut, deleteAccount });
+  window.OrbitCloud = Object.freeze({ enabled: enabled(), isAuthenticated, authenticate, sendEmailVerification, lookupAccount, registerActiveSession, verifyActiveSession, getLocalSessionId, sendPasswordReset, saveProfile, loadProgress, saveProgress, createChapterRequest, uploadSource, listRequests, reviewRequest, getBank, getBillingEntitlement, startBillingTrial, claimWaitlistBonus, createRazorpaySubscription, verifyRazorpayPayment, cancelRazorpaySubscription, verifyPlayPurchase, getFirestoreDocument, content, checkAdmin, isAdminAccount, unlockAdmin, lockAdmin, tokenClaims, signOut, deleteAccount });
 })();

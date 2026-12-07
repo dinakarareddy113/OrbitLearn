@@ -26,7 +26,8 @@ const ChapterMapSchema = z.object({
   })),
   topics: z.array(z.object({
     name: z.string().describe("Section or topic heading from the chapter"),
-    summary: z.string().describe("One sentence on what the section covers")
+    summary: z.string().describe("One sentence on what the section covers"),
+    questionCount: z.number().int().describe("How many distinct board-exam practice questions this section's content supports without repeating an idea (0 if none)")
   }))
 });
 

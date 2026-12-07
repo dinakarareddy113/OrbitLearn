@@ -84,26 +84,33 @@ function mapChapter(ctx) {
       "1. List every end-of-section and end-of-chapter EXERCISE block, in the order printed (for example 'EXERCISE 4.1', 'EXERCISE 4.2', or a single 'Exercises' block at the end of a chapter).",
       "   Only blocks the book titles as an exercise. Do not include worked examples, in-text 'Questions' boxes, activities or 'Optional' exercises.",
       "   For each block, list every question number in order, with each sub-part as its own entry, e.g. '1', '2(i)', '2(ii)'.",
-      "2. List the chapter's main sections or topics, in order, with a one-sentence summary of each."
+      "2. List the chapter's main sections or topics, in order, with a one-sentence summary of each.",
+      "   For each, set questionCount to how many distinct CBSE board-exam practice questions its content genuinely supports:",
+      "   one for every separate definition, fact, law, formula, process, reaction, diagram, method or problem type it teaches, plus harder questions that combine them.",
+      "   Base it only on how much the section contains: a short section may support 5, a long one 60 or more. Do not pad and do not cut."
     ].join("\n")
   });
 }
 
-function transcribeExercise(ctx, exercise) {
+/** Copies an exercise block, or part of it when `refs` lists only some of its questions. */
+function transcribeExercise(ctx, exercise, refs = exercise.questionRefs) {
+  const part = refs.length < exercise.questionRefs.length;
   return call({
     ...ctx,
     schema: schemas.ExerciseSetSchema,
     maxTokens: 64000,
     instructions: [
-      `Transcribe the block "${exercise.heading}" from this chapter, exactly as printed.`,
-      `It should contain these questions, in this order: ${exercise.questionRefs.join(", ")}.`,
+      part
+        ? `Transcribe only these questions from the block "${exercise.heading}", exactly as printed and in this order: ${refs.join(", ")}. Leave out the block's other questions.`
+        : `Transcribe the block "${exercise.heading}" from this chapter, exactly as printed.`,
+      part ? "" : `It should contain these questions, in this order: ${refs.join(", ")}.`,
       "Rules:",
       "- Include every question and every sub-part, in printed order. Do not skip, merge, reorder, summarise or add any question.",
       "- Copy the question wording exactly. When sub-parts share a stem (e.g. 'Find the roots of the following:'), put the stem in front of each sub-part's text so it reads on its own.",
       "- isMultipleChoice is true only when the book prints answer options. Then copy the options in order (exactly 4) and set correct to the right letter.",
       "- Give a full worked solution a student could copy into the board exam, one step per entry, then the final answer.",
       "- If the question uses a table, copy it into `table`. If it depends on a figure, set figureNote to its label and draw a simple, accurate SVG of it in diagramSvg (no text outside the figure, no scripts, no links)."
-    ].join("\n")
+    ].filter(Boolean).join("\n")
   });
 }
 
@@ -123,7 +130,11 @@ function verifyExercises(ctx) {
 
 const POOL_MIX = "about 30% mcq, 15% assertion_reason, 20% very_short, 15% short, 10% long, 10% case_based";
 
-function poolForTopics(ctx, topics, count) {
+/**
+ * Writes `count` new questions for the given sections. `avoid` lists questions already written
+ * for them (when a large section is done in several parts), so no idea is asked twice.
+ */
+function poolForTopics(ctx, topics, count, avoid = []) {
   return call({
     ...ctx,
     schema: schemas.PoolBatchSchema,
@@ -131,6 +142,7 @@ function poolForTopics(ctx, topics, count) {
     instructions: [
       `Write ${count} new CBSE board-exam practice questions for this chapter, covering these sections evenly:`,
       ...topics.map(topic => `- ${topic.name}: ${topic.summary}`),
+      ...(avoid.length ? ["These questions already exist for this section. Test different ideas or different angles, never the same question again:", ...avoid.map(q => `- ${q}`)] : []),
       `Mix of types: ${POOL_MIX}.`,
       "Types and marks follow the CBSE Class 10 sample paper pattern: mcq (1), assertion_reason (1), very_short (2), short (3), long (5), case_based (4).",
       "assertion_reason uses the standard 4 CBSE options: (A) both true and R explains A; (B) both true but R does not explain A; (C) A true, R false; (D) A false, R true.",

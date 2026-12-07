@@ -1835,7 +1835,8 @@
     activeTopic: savedProfile?.topic || null,
     chapterRequests: getInitialChapterRequests(),
     reviewRequest: null,
-    // Admin access comes from the server's admin claim (syncAdminRole); test hosts can preview with ?role=admin.
+    // Admin tools start hidden on every sign-in; they appear on demand (5 logo taps + PIN, checked by the server).
+    // Test hosts can preview them with ?role=admin.
     role: isTestEnvironment && (pageParams.get('role') || '').toLowerCase() === 'admin' ? 'admin' : 'student',
     contentSet: null,
     writtenReveal: {},
@@ -1970,15 +1971,56 @@
     return bank;
   }
 
+  /**
+   * Tapping a chapter opens this pop-up first: what the student is about to attempt, how far they
+   * got, and (for Pro) the next new set. Questions were made once by the admin, so nothing here
+   * calls an AI service or costs anything.
+   */
   async function openContentSet1(chapterId) {
     const chapter = contentChapter(chapterId);
     if (!chapter) return;
+    openContentModal('<p class="content-loading">Getting your questions ready…</p>');
+    let bank;
     try {
-      const bank = await fetchContentBank(chapterId);
-      startContentQuiz({ chapter, kind: 'textbook', questions: bank.questions });
+      bank = await fetchContentBank(chapterId);
     } catch (error) {
-      toast(error.message || 'Could not open this chapter.');
+      openContentModal(`<p class="content-error">${escapeHtml(error.message || 'Could not open this chapter.')}</p>`);
+      return;
     }
+    const questions = bank.questions || [];
+    // Same key startContentQuiz saves answers under (it sets state.subject to the chapter's subject).
+    const saved = subjectProgress(state.profile?.grade, chapter.subject, false).answers || {};
+    const answered = questions.filter(q => saved[String(q.id)]).length;
+    const correct = questions.filter(q => saved[String(q.id)]?.correct).length;
+    const written = questions.filter(isWrittenQuestion).length;
+    const pro = hasProAccess() || state.role === 'admin';
+    const modal = openContentModal(`
+      <p class="content-kicker">${escapeHtml(chapter.subject.toUpperCase())} · TEXTBOOK EXERCISES</p>
+      <h3>${escapeHtml(contentChapterTitle(chapter))}</h3>
+      <p class="content-sub">You’re about to attempt <strong>${questions.length} questions</strong>: every exercise question from your NCERT textbook, in the book’s order, each with a step-by-step solution. Free, as many times as you like.</p>
+      <ul class="content-facts">
+        <li>${questions.length - written} multiple choice · ${written} written answers (reveal the solution, then mark yourself)</li>
+        <li>${answered ? `Your progress: ${answered} of ${questions.length} answered, ${correct} right` : 'You haven’t started this chapter yet'}</li>
+        <li>${pro ? '🔊 Voice explanation is on for every solution' : '🔒 Voice explanation of each solution comes with Pro'}</li>
+      </ul>
+      <div class="content-actions">
+        <button type="button" class="primary-btn" data-start="go">${answered ? 'Continue attempt' : 'Start attempt'}</button>
+        ${answered ? '<button type="button" class="ghost-btn" data-start="restart">Start again from Q1</button>' : ''}
+      </div>
+      ${chapter.proSetCount ? `<div class="content-pro-row">
+        <p class="content-sub small">⚡ ${chapter.proQuestionCount} more board-pattern questions for this chapter, in new sets of 15 until you’ve done them all.</p>
+        <button type="button" class="${pro ? 'ghost-btn' : 'pro-mode-trigger'}" data-start="pro">${pro ? 'Get a new set of 15' : '🔒 Unlock with Pro'}</button>
+      </div>` : ''}
+    `);
+    modal.querySelectorAll('[data-start]').forEach(button => button.addEventListener('click', () => {
+      const action = button.dataset.start;
+      closeContentModal();
+      if (action === 'pro') {
+        openContentProSets(chapterId);
+        return;
+      }
+      startContentQuiz({ chapter, kind: 'textbook', questions, resume: action === 'go' });
+    }));
   }
 
   function startContentQuiz({ chapter, kind, questions, setNumber = null, resume = false }) {
@@ -2274,6 +2316,7 @@
     const reviewing = job?.status === 'awaiting_review';
     const flaggedPool = (job?.poolQuestions || []).filter(q => q.checkNote || q.warnings?.length);
     const html = `
+      <button type="button" class="ghost-btn compact admin-lock-btn" data-admin="lock" title="Hide admin tools on this device">🔒 Lock admin</button>
       <p class="content-kicker">🛠 ADMIN · BUILD CHAPTER</p>
       <h3>${escapeHtml(chapter.subject)} · ${escapeHtml(contentChapterTitle(chapter))}</h3>
       ${admin.error ? `<p class="content-error">${escapeHtml(admin.error)}</p>` : ''}
@@ -2287,11 +2330,12 @@
       <section class="admin-step">
         <h4>2 · Generate</h4>
         ${job ? `<p class="admin-status status-${escapeHtml(job.status)}"><strong>${escapeHtml(job.status.replace(/_/g, ' '))}</strong> · ${escapeHtml(job.error || job.progress || '')}</p>
-          <p class="content-sub small">Set 1: ${job.counts?.exercise || 0} questions · Pro pool: ${job.counts?.pool || 0} · Claude cost for this build: about $${Number(job.usage?.estimatedUsd || 0).toFixed(2)}</p>` : '<p class="content-sub">Generates Set 1 from the exercises and the Pro pool from the whole chapter, once. Students never trigger generation.</p>'}
+          <p class="content-sub small">Set 1: ${job.counts?.exercise || 0} questions · Pro pool: ${job.counts?.pool || 0}${job.poolSize ? ` of ${job.poolSize}` : ''} · Claude cost for this build: about $${Number(job.usage?.estimatedUsd || 0).toFixed(2)}</p>
+          ${job.topicCounts?.length ? `<p class="content-sub small">Pro questions per section, sized by how much each section teaches: ${job.topicCounts.map(t => `${escapeHtml(t.name)} ${t.count}`).join(' · ')}</p>` : ''}` : '<p class="content-sub">Generates Set 1 from every exercise question in the PDF, and a Pro pool as large as the chapter supports, once. There is no fixed number of questions. Students never trigger generation.</p>'}
         <div class="admin-form-row">
           ${running ? '<button type="button" class="ghost-btn compact" data-admin="refresh">Refresh</button>' : ''}
           ${job?.status === 'failed' ? '<button type="button" class="primary-btn compact" data-admin="retry">Retry from the failed part</button>' : ''}
-          ${!running && textbook?.uploaded ? `<label class="inline">Pro pool size <input type="number" id="contentPoolSize" min="15" max="300" step="15" value="150"></label><button type="button" class="${job ? 'ghost-btn' : 'primary-btn'} compact" data-admin="generate">${job ? 'Generate again' : 'Generate'}</button>` : ''}
+          ${!running && textbook?.uploaded ? `<button type="button" class="${job ? 'ghost-btn' : 'primary-btn'} compact" data-admin="generate">${job ? 'Generate again' : 'Generate'}</button>` : ''}
         </div>
       </section>
       ${reviewing || job?.status === 'published' ? `
@@ -2358,6 +2402,7 @@
     const admin = contentState.admin;
     const job = admin?.job;
     const action = button.dataset.admin;
+    if (action === 'lock') return lockAdminTools('Admin tools locked on this device.');
     if (action === 'edit') {
       admin.editing = button.dataset.q;
       admin.adding = null;
@@ -2383,9 +2428,8 @@
       return adminRun(() => cloud.content.admin.uploadTextbook(admin.chapter.id, file), 'Textbook PDF uploaded.');
     }
     if (action === 'generate') {
-      const poolSize = Number($('#contentPoolSize')?.value) || 150;
-      if (job && !confirm('Generate this chapter again? This is billed again (about $1–2) and replaces the draft once you publish it.')) return;
-      return adminRun(() => cloud.content.admin.startJob(admin.chapter.id, poolSize), 'Generation started. This takes a few minutes.');
+      if (job && !confirm('Generate this chapter again? The whole build is billed again and replaces the draft once you publish it.')) return;
+      return adminRun(() => cloud.content.admin.startJob(admin.chapter.id), 'Generation started. This takes a few minutes.');
     }
     if (action === 'retry') return adminRun(() => cloud.content.admin.retry(job.id), 'Resuming generation.');
     if (action === 'accept' || action === 'unaccept') return adminRun(() => cloud.content.admin.acceptMismatch(job.id, button.dataset.key, action === 'accept'));
@@ -2427,14 +2471,95 @@
     return adminRun(() => cloud.content.admin.saveQuestion(admin.job.id, questionId, fields), 'Saved.');
   }
 
-  async function syncAdminRole() {
-    if (isTestEnvironment && pageParams.get('role') === 'admin') return;
-    if (!cloud?.checkAdmin) return;
-    const isAdmin = await cloud.checkAdmin().catch(() => false);
-    state.role = isAdmin ? 'admin' : 'student';
-    $$('.role-admin').forEach(element => element.classList.toggle('hidden', !isAdmin));
+  // ----- admin access: the admin claim (set by the owner) AND the admin PIN, both checked by the server -----
+
+  /** Shows or hides every admin control (Build, Review, Publish, the Review screen). */
+  function applyAdminRole(on) {
+    state.role = on ? 'admin' : 'student';
+    $$('.role-admin').forEach(element => element.classList.toggle('hidden', !on));
+    if (!on && state.view === 'admin') showView('home', false);
     if (state.view === 'subject' && usesContentCatalog()) renderContentChapterList();
   }
+
+  /**
+   * Admin tools appear only for an admin account that has entered its PIN on this device.
+   * Students never reach the server here: checkAdmin answers from their sign-in token.
+   */
+  async function syncAdminRole({ refresh = false } = {}) {
+    if (isTestEnvironment && pageParams.get('role') === 'admin') return { admin: true, unlocked: state.role === 'admin' };
+    if (!cloud?.checkAdmin) return { admin: false, unlocked: false };
+    const status = await cloud.checkAdmin({ refresh }).catch(() => ({ admin: false, unlocked: false }));
+    applyAdminRole(Boolean(status.admin && status.unlocked));
+    return status;
+  }
+
+  function openAdminPinModal(status = {}) {
+    if (status.pinSet === false) {
+      openContentModal(`
+        <p class="content-kicker">🔒 ADMIN ACCESS</p>
+        <h3>No admin PIN yet</h3>
+        <p class="content-sub">Admin tools stay locked until this account has a PIN. The owner sets it from a computer with <code>node scripts/set-admin.js --project … --email … --pin-only</code>.</p>`);
+      return;
+    }
+    const lockedUntil = status.lockedUntil ? new Date(status.lockedUntil) : null;
+    const modal = openContentModal(`
+      <p class="content-kicker">🔒 ADMIN ACCESS</p>
+      <h3>Enter your admin PIN</h3>
+      <p class="content-sub">Admin tools stay hidden until this account's PIN is entered. They stay on only until you lock them, sign out or close the app (12 hours at most).</p>
+      <form id="adminPinForm" class="admin-pin-form" autocomplete="off">
+        <input id="adminPinInput" type="password" inputmode="numeric" pattern="[0-9]*" minlength="6" maxlength="12" autocomplete="off" aria-label="Admin PIN" placeholder="••••••">
+        <button type="submit" class="primary-btn">Unlock</button>
+      </form>
+      <p class="content-error" id="adminPinError" role="alert">${lockedUntil && lockedUntil > new Date() ? `Too many wrong PINs. Try again after ${escapeHtml(lockedUntil.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}.` : ''}</p>`);
+    const input = $('#adminPinInput', modal);
+    setTimeout(() => input?.focus(), 50);
+    $('#adminPinForm', modal).addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = $('button[type="submit"]', modal);
+      const pin = input.value.replace(/\D/g, '');
+      input.value = '';
+      if (pin.length < 6) {
+        $('#adminPinError', modal).textContent = 'The PIN has 6 to 12 digits.';
+        return;
+      }
+      button.disabled = true;
+      try {
+        await cloud.unlockAdmin(pin);
+        closeContentModal();
+        applyAdminRole(true);
+        toast('Admin tools are on until you lock them, sign out or close the app.');
+      } catch (error) {
+        $('#adminPinError', modal).textContent = error.message || 'Could not check the PIN.';
+        button.disabled = false;
+        input.focus();
+      }
+    });
+  }
+
+  /**
+   * Every sign-in and app start begins with admin tools hidden, even for an admin account.
+   * They appear only on demand: 5 taps on the logo, then the PIN.
+   */
+  function lockAdminOnLogin() {
+    if (isTestEnvironment && pageParams.get('role') === 'admin') return;
+    cloud?.lockAdmin?.().catch(() => {});
+    applyAdminRole(false);
+  }
+
+  async function lockAdminTools(message = 'Admin tools locked.') {
+    await cloud?.lockAdmin?.().catch(() => {});
+    closeContentModal();
+    applyAdminRole(false);
+    toast(message);
+  }
+
+  // The server says the PIN session ended (expired, locked elsewhere, or PIN changed).
+  window.addEventListener('orbit-admin-locked', () => {
+    if (state.role !== 'admin') return;
+    closeContentModal();
+    applyAdminRole(false);
+    toast('Admin tools locked. Tap the logo 5 times and enter your PIN.');
+  });
 
 
   // ?payments=1 previews the paid paywall locally; production follows config.js only.
@@ -2869,7 +2994,7 @@
     state.paymentEntitlement = { active: false, loading: true };
     try { Object.keys(localStorage).filter(key => key.startsWith('orbitLaunchTrial:')).forEach(key => localStorage.removeItem(key)); } catch (_) {}
     document.body.classList.remove('auth-pending');
-    $$('.role-admin').forEach(element => element.classList.toggle('hidden', state.role !== 'admin' && state.role !== 'reviewer'));
+    $$('.role-admin').forEach(element => element.classList.toggle('hidden', state.role !== 'admin'));
     renderProfile();
     renderSubjects();
     updateHomeSubject();
@@ -2878,7 +3003,7 @@
     refreshChapterRequests();
     syncCloudProgress();
     syncPaymentEntitlement();
-    syncAdminRole();
+    lockAdminOnLogin();
     startSingleSessionWatcher();
   }
 
@@ -2966,10 +3091,14 @@
   function renderProfile() {
     if (!state.profile) return;
     const firstName = state.profile.name.split(/\s+/)[0];
+    // Subjects come from the syllabus only (custom and hidden subjects were retired with the old setup panel).
     const baseSubjects = (SUBJECTS[String(state.profile.grade)] || UNIVERSAL_SUBJECTS).map(item => item[0]);
-    if (!Array.isArray(state.profile.subjects) || !state.profile.subjects.length) state.profile.subjects = baseSubjects;
-    if (!state.profile.subject || !state.profile.subjects.some(name => name.toLowerCase() === String(state.profile.subject).toLowerCase())) {
-      state.profile.subject = state.profile.subjects[0] || baseSubjects[0] || 'Mathematics';
+    if (JSON.stringify(state.profile.subjects) !== JSON.stringify(baseSubjects)) {
+      state.profile.subjects = baseSubjects;
+      saveProfile();
+    }
+    if (!state.profile.subject || !baseSubjects.some(name => name.toLowerCase() === String(state.profile.subject).toLowerCase())) {
+      state.profile.subject = baseSubjects[0] || 'Mathematics';
       state.subject = state.profile.subject;
       saveProfile();
     }
@@ -2978,19 +3107,119 @@
     $$('.user-grade').forEach(el => { el.textContent = `Grade ${state.profile.grade} learner`; });
     $('#welcomeName').textContent = firstName;
     $('#homeGradeLabel').textContent = state.profile.grade;
-    $('#profileGrade').textContent = `Grade ${state.profile.grade} · ${state.profile.curriculum || 'CBSE'} learner`;
-    $('#profileIntro').textContent = `${state.profile.curriculum || 'CBSE'} Class ${state.profile.grade} · ${state.profile.subject || state.subject} selected.`;
-    $('#settingsGrade').textContent = `${state.profile.curriculum || 'CBSE'} · Class ${state.profile.grade}`;
-    if ($('#profileActiveSubject')) $('#profileActiveSubject').textContent = `${state.profile.subject || state.subject} · ${state.profile.subjects.length} subject${state.profile.subjects.length === 1 ? '' : 's'} visible`;
+    if ($('#pfBoard')) $('#pfBoard').textContent = `${state.profile.curriculum || 'CBSE'} · Class ${state.profile.grade} · Board exam prep`;
     $('#settingsEmail').textContent = state.profile.email;
-    if ($('#profileBoardSelect')) $('#profileBoardSelect').value = state.profile.curriculum || 'CBSE';
-    if ($('#profileClassSelect')) $('#profileClassSelect').value = String(state.profile.grade || '10');
-    
+    renderProfileStats();
+    renderProfileSubjects();
     renderPlanStatus();
-
-    renderProfileSubjectSelect();
-    renderProfileSubjectLibrary();
     $('#todayLabel').textContent = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).toUpperCase();
+  }
+
+  /** Answered, accuracy and streak across every subject (textbook sets and Pro sets alike). */
+  function profileTotals() {
+    const records = Object.entries(state.progress?.subjects || {})
+      .filter(([key]) => key.startsWith(`${state.profile?.grade}|`));
+    const answers = records.flatMap(([, record]) => Object.values(record.answers || {}));
+    const correct = answers.filter(answer => answer?.correct).length;
+    const days = records.flatMap(([, record]) => record.activityDates || []);
+    return {
+      solved: answers.length,
+      accuracy: answers.length ? Math.round(correct / answers.length * 100) : null,
+      streak: calculateStreak(days)
+    };
+  }
+
+  function renderProfileStats() {
+    if (!$('#pfSolved')) return;
+    const totals = profileTotals();
+    $('#pfSolved').textContent = totals.solved;
+    $('#pfAccuracy').textContent = totals.accuracy === null ? '—' : `${totals.accuracy}%`;
+    $('#pfStreak').textContent = totals.streak;
+  }
+
+  function renderProfileSubjects() {
+    const container = $('#pfSubjects');
+    if (!container || !state.profile) return;
+    const current = String(state.profile.subject || state.subject).toLowerCase();
+    container.innerHTML = (SUBJECTS[String(state.profile.grade)] || UNIVERSAL_SUBJECTS).map(([name, icon, color, soft]) => {
+      const record = subjectProgress(state.profile.grade, name, false);
+      const answers = Object.values(record.answers || {});
+      const right = answers.filter(answer => answer?.correct).length;
+      const active = name.toLowerCase() === current;
+      return `<button type="button" class="pf-subject ${active ? 'active' : ''}" data-pf-subject="${escapeHtml(name)}" aria-pressed="${active}" style="--subject:${color};--subject-soft:${soft}">
+        <span class="pf-subject-icon">${escapeHtml(icon)}</span>
+        <span class="pf-subject-text"><strong>${escapeHtml(name)}</strong><small>${answers.length ? `${answers.length} answered · ${Math.round(right / answers.length * 100)}% right` : 'Not started yet'}</small></span>
+        ${active ? '<em>Default</em>' : ''}
+      </button>`;
+    }).join('');
+    $$('[data-pf-subject]', container).forEach(button => button.addEventListener('click', () => setDefaultSubject(button.dataset.pfSubject)));
+  }
+
+  function setDefaultSubject(subject) {
+    if (!state.profile || !subject || state.profile.subject === subject) return;
+    state.profile.subject = subject;
+    state.subject = subject;
+    saveProfile();
+    cloud?.saveProfile(state.profile).catch(() => {});
+    renderProfile();
+    renderSubjects();
+    updateHomeSubject();
+    updateDashboard();
+    toast(`Home now opens with ${subject}.`);
+  }
+
+  function startNameEdit(editing) {
+    $('#pfNameRow')?.classList.toggle('hidden', editing);
+    $('#pfNameForm')?.classList.toggle('hidden', !editing);
+    if (editing) {
+      $('#pfNameInput').value = state.profile?.name || '';
+      $('#pfNameInput').focus();
+    }
+  }
+
+  function saveProfileName(event) {
+    event.preventDefault();
+    const name = $('#pfNameInput').value.replace(/\s+/g, ' ').trim();
+    if (name.length < 2) {
+      toast('Enter your name (at least 2 letters).');
+      return;
+    }
+    state.profile.name = name;
+    saveProfile();
+    cloud?.saveProfile(state.profile).catch(() => {});
+    startNameEdit(false);
+    renderProfile();
+    toast('Name updated.');
+  }
+
+  /** The profile's plan card: what this student has, in plain words, and one clear action. */
+  function renderProfilePlan({ isPaidPro, isLaunchPass, trialStatus, dayWord }) {
+    const pro = isPaidPro || isLaunchPass;
+    const subscription = state.paymentEntitlement?.subscription || null;
+    const dateText = iso => iso ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)) : '';
+    $('#profilePlanCard').classList.toggle('is-pro', pro);
+    $('#profilePlanTitle').textContent = isPaidPro ? '✦ Pro Subscriber' : (isLaunchPass ? '✦ Launch Pass' : 'Free plan');
+    let desc = 'Every textbook exercise question, with step-by-step solutions, free for good.';
+    if (isPaidPro) {
+      const end = dateText(subscription?.currentPeriodEnd || state.paymentEntitlement?.proActiveUntil);
+      desc = subscription?.cancelAtPeriodEnd ? `Your Pro access ends on ${end}. It won’t renew.` : (end ? `Renews on ${end}.` : 'Your Pro subscription is active.');
+      if (subscription?.provider === 'play') desc += ' Billed through Google Play.';
+    } else if (isLaunchPass) {
+      desc = `Full Pro access for ${trialStatus.daysLeft} more ${dayWord.toLowerCase()}. After that, textbook exercises stay free.`;
+    }
+    $('#profilePlanDesc').textContent = desc;
+    const features = [
+      ['Textbook exercise questions for every chapter', true],
+      ['New 15-question board practice sets', pro],
+      ['Voice explanation of every solution', pro],
+      ['Past board papers with solutions', pro]
+    ];
+    $('#pfFeatures').innerHTML = features.map(([label, on]) => `<li class="${on ? 'on' : 'off'}"><span aria-hidden="true">${on ? '✓' : '🔒'}</span>${escapeHtml(label)}${on ? '' : '<small>Pro</small>'}</li>`).join('');
+    const action = $('#profilePlanAction');
+    action.disabled = false;
+    action.textContent = isPaidPro ? 'Manage subscription' : (ENABLE_PAYMENTS ? (isLaunchPass ? 'Keep Pro · ₹75/month' : 'Unlock Pro · ₹75/month') : 'Join the Pro waitlist');
+    action.className = isPaidPro ? 'secondary-btn' : 'primary-btn';
+    action.onclick = () => openPro();
   }
 
   // Plan card (profile), sidebar card and mobile banner: paid Pro, Launch Pass, or free.
@@ -3009,37 +3238,7 @@
     const isLaunchPass = !isPaidPro && trialStatus.isTrialActive;
     const dayWord = trialStatus.daysLeft === 1 ? 'Day' : 'Days';
 
-    if ($('#profilePlanCard')) {
-      const isSub = hasProAccess();
-      if ($('#profilePlanTitle')) {
-        $('#profilePlanTitle').textContent = isPaidPro
-          ? '✦ Pro Subscriber'
-          : (isLaunchPass ? '✦ Launch Pass Active' : 'Free Learner');
-      }
-      if ($('#profilePlanDesc')) {
-        $('#profilePlanDesc').textContent = isPaidPro
-          ? '10 Years Q&A & Unlimited AI Chalkboard unlocked'
-          : (isLaunchPass
-            ? `${trialStatus.daysLeft} ${dayWord} Free Access Left · Full Pro features unlocked (₹75/mo value)`
-            : 'Text Book Q&A + Free Daily AI Chalkboard');
-      }
-      const actionBtn = $('#profilePlanAction');
-      if (actionBtn) {
-        if (isPaidPro) {
-          actionBtn.textContent = 'Manage subscription';
-          actionBtn.disabled = false;
-          actionBtn.onclick = () => openPro();
-        } else if (isLaunchPass) {
-          actionBtn.textContent = `${trialStatus.daysLeft} ${dayWord} Free Left`;
-          actionBtn.disabled = false;
-          actionBtn.onclick = () => openPro();
-        } else {
-          actionBtn.textContent = ENABLE_PAYMENTS ? 'Unlock Pro · ₹75/mo' : 'Join Pro Waitlist';
-          actionBtn.disabled = false;
-          actionBtn.onclick = () => openPro();
-        }
-      }
-    }
+    if ($('#profilePlanCard')) renderProfilePlan({ isPaidPro, isLaunchPass, trialStatus, dayWord });
 
     // Dynamic Sidebar Upgrade / Launch Pass Card
     if ($('.sidebar-upgrade')) {
@@ -3123,93 +3322,6 @@
       if (mobileBtn) mobileBtn.textContent = 'Upgrade →';
     }
 
-  }
-
-  function renderProfileSubjectSelect() {
-    const select = $('#profileSubjectSelect');
-    if (!select || !state.profile) return;
-    const subjects = state.profile.subjects?.length ? state.profile.subjects : (SUBJECTS[String(state.profile.grade)] || UNIVERSAL_SUBJECTS).map(item => item[0]);
-    select.innerHTML = subjects.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
-    select.value = subjects.includes(state.profile.subject) ? state.profile.subject : subjects[0] || '';
-  }
-
-  function renderProfileSubjectLibrary() {
-    const container = $('#profileSubjectLibrary');
-    if (!container || !state.profile) return;
-    const base = subjectDefinitions(state.profile.grade);
-    const selected = new Set((state.profile.subjects || []).map(name => name.toLowerCase()));
-    container.innerHTML = base.map(([name, icon, color, soft]) => {
-      const enabled = selected.has(name.toLowerCase());
-      const active = String(state.profile.subject || state.subject).toLowerCase() === name.toLowerCase();
-      return `<button class="profile-subject-chip ${enabled ? 'enabled' : ''} ${active ? 'active' : ''}" data-profile-subject="${escapeHtml(name)}" style="--subject:${color};--subject-soft:${soft}">
-        <span>${escapeHtml(icon)}</span><strong>${escapeHtml(name)}</strong><small>${enabled ? active ? 'Default' : 'Visible' : 'Hidden'}</small>
-      </button>`;
-    }).join('');
-    $$('[data-profile-subject]', container).forEach(button => button.addEventListener('click', () => toggleProfileSubject(button.dataset.profileSubject)));
-  }
-
-  function syncProfileSetup({ openSubject = false } = {}) {
-    if (!state.profile) return;
-    const curriculum = $('#profileBoardSelect')?.value || state.profile.curriculum || 'CBSE';
-    const grade = $('#profileClassSelect')?.value || state.profile.grade || '10';
-    const baseSubjects = (SUBJECTS[String(grade)] || UNIVERSAL_SUBJECTS).map(item => item[0]);
-    const previousSubjects = Array.isArray(state.profile.subjects) ? state.profile.subjects : [];
-    const customSubjects = previousSubjects.filter(name => !baseSubjects.some(base => base.toLowerCase() === String(name).toLowerCase()));
-    let subjects = [...new Set([...baseSubjects, ...customSubjects])];
-    let preferred = $('#profileSubjectSelect')?.value || state.profile.subject || subjects[0];
-    if (!subjects.some(name => name.toLowerCase() === String(preferred).toLowerCase())) {
-      subjects.unshift(preferred);
-    }
-    state.profile.curriculum = curriculum;
-    state.profile.grade = String(grade);
-    state.profile.subjects = subjects;
-    state.profile.subject = preferred;
-    state.subject = preferred;
-    saveProfile();
-    cloud?.saveProfile(state.profile).catch(error => toast(`Cloud profile sync: ${error.message}`));
-    renderProfile();
-    renderSubjects();
-    updateHomeSubject();
-    updateDashboard();
-    if (openSubject) { renderSubjectView(); showView('subject'); }
-    else toast('Learning setup saved.');
-  }
-
-  function toggleProfileSubject(subject) {
-    if (!state.profile || !subject) return;
-    const subjects = Array.isArray(state.profile.subjects) ? [...state.profile.subjects] : [];
-    const exists = subjects.some(name => name.toLowerCase() === subject.toLowerCase());
-    if (exists && subjects.length > 1 && state.profile.subject !== subject) {
-      state.profile.subjects = subjects.filter(name => name.toLowerCase() !== subject.toLowerCase());
-    } else {
-      if (!exists) subjects.push(subject);
-      state.profile.subjects = subjects;
-      state.profile.subject = subject;
-      state.subject = subject;
-    }
-    saveProfile();
-    cloud?.saveProfile(state.profile).catch(() => {});
-    renderProfile();
-    renderSubjects();
-    updateHomeSubject();
-    updateDashboard();
-  }
-
-  function addCustomSubject() {
-    const input = $('#customSubjectInput');
-    const name = input?.value.trim();
-    if (!name || !state.profile) return;
-    const exists = (state.profile.subjects || []).some(subject => subject.toLowerCase() === name.toLowerCase());
-    if (!exists) state.profile.subjects = [...(state.profile.subjects || []), name];
-    state.profile.subject = name;
-    state.subject = name;
-    input.value = '';
-    saveProfile();
-    cloud?.saveProfile(state.profile).catch(() => {});
-    renderProfile();
-    renderSubjects();
-    updateHomeSubject();
-    toast(`${name} added to your subjects.`);
   }
 
   function bankFor(grade = state.profile?.grade, subject = state.subject, topic = null, strictTopic = false) {
@@ -3932,7 +4044,7 @@
 
     const adminReviewBtn = $('#adminReviewChoiceBtn');
     const adminPublishBtn = $('#adminPublishChoiceBtn');
-    const isAdmin = state.role === 'admin' || state.role === 'reviewer';
+    const isAdmin = state.role === 'admin';
 
     const normSub = normalizeSubject(state.subject);
     const existingReq = (state.chapterRequests || []).find(r =>
@@ -4207,6 +4319,7 @@
     $$('.view').forEach(view => view.classList.toggle('active', view.dataset.view === name));
     $$('[data-nav]').forEach(item => item.classList.toggle('active', item.dataset.nav === name));
     if (name === 'progress') { renderProgressSubjects(); updateDashboard(); }
+    if (name === 'profile') { startNameEdit(false); renderProfile(); }
     if (name === 'admin') refreshAdminRequests();
     if (name === 'papers') renderPapersView();
     window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
@@ -4280,7 +4393,7 @@
 
     const reviewBtn = $('#practiceHeaderReviewBtn');
     if (reviewBtn) {
-      const isAdmin = state.role === 'admin' || state.role === 'reviewer';
+      const isAdmin = state.role === 'admin';
       reviewBtn.classList.toggle('hidden', !isAdmin);
     }
   }
@@ -6341,7 +6454,7 @@
       state.chapterRequests = getInitialChapterRequests();
     }
     section.classList.toggle('hidden', !state.chapterRequests.length);
-    const isAdmin = state.role === 'admin' || state.role === 'reviewer';
+    const isAdmin = state.role === 'admin';
 
     if ($('#chapterRequestsEyebrow')) {
       $('#chapterRequestsEyebrow').textContent = isAdmin ? 'AI CHAPTER STUDIO' : 'CURATED CHAPTERS';
@@ -6519,7 +6632,7 @@
           state.subject = button.dataset.subject; state.activeTopic = topic; state.profile.subject = button.dataset.subject; state.profile.topic = topic; saveProfile();
           const num = inferChapterNumberFromName(topic) || '1';
           const isUnlocked = isChapterUnlocked(state.profile?.grade, state.subject, num, topic);
-          if (state.role !== 'admin' && state.role !== 'reviewer' && isUnlocked) {
+          if (state.role !== 'admin' && isUnlocked) {
             state.practiceMode = 'textbook';
             state.practiceCount = 20;
             startQuiz('practice', true);
@@ -6533,7 +6646,7 @@
       state.subject = bank.subject; state.activeTopic = bank.chapterName; state.profile.subject = bank.subject; state.profile.topic = bank.chapterName; saveProfile();
       const num = inferChapterNumberFromName(bank.chapterName) || '1';
       const isUnlocked = isChapterUnlocked(state.profile?.grade, state.subject, num, bank.chapterName);
-      if (state.role !== 'admin' && state.role !== 'reviewer' && isUnlocked) {
+      if (state.role !== 'admin' && isUnlocked) {
         state.practiceMode = 'textbook';
         state.practiceCount = 20;
         startQuiz('practice', true);
@@ -6612,7 +6725,7 @@
   }
 
   async function refreshAdminRequests() {
-    if (state.role !== 'admin' && state.role !== 'reviewer') return;
+    if (state.role !== 'admin') return;
     try {
       let requests = [];
       if (cloud?.enabled) {
@@ -7171,16 +7284,11 @@
     if (!document.hidden && state.profile) checkSingleActiveSession();
   });
   if ($('#changeGradeHome')) $('#changeGradeHome').addEventListener('click', requestGradeChange); 
-  $('#changeGradeProfile').addEventListener('click', requestGradeChange); 
   $('#logoutButton').addEventListener('click', logout);
-  if ($('#profileBoardSelect')) $('#profileBoardSelect').addEventListener('change', () => syncProfileSetup());
-  if ($('#profileClassSelect')) $('#profileClassSelect').addEventListener('change', () => syncProfileSetup());
-  if ($('#profileSubjectSelect')) $('#profileSubjectSelect').addEventListener('change', () => syncProfileSetup());
-  if ($('#profileSaveSetup')) $('#profileSaveSetup').addEventListener('click', () => syncProfileSetup());
-  if ($('#profileCreatePath')) $('#profileCreatePath').addEventListener('click', () => syncProfileSetup());
-  if ($('#profileStartSubject')) $('#profileStartSubject').addEventListener('click', () => syncProfileSetup({ openSubject: true }));
-  if ($('#addCustomSubject')) $('#addCustomSubject').addEventListener('click', addCustomSubject);
-  if ($('#customSubjectInput')) $('#customSubjectInput').addEventListener('keydown', event => { if (event.key === 'Enter') addCustomSubject(); });
+  $('#pfEditName')?.addEventListener('click', () => startNameEdit(true));
+  $('#pfNameCancel')?.addEventListener('click', () => startNameEdit(false));
+  $('#pfNameForm')?.addEventListener('submit', saveProfileName);
+  $('#pfOpenProgress')?.addEventListener('click', () => showView('progress'));
 
   $('#closeChapterModal').addEventListener('click', closeChapterModal); $('#chapterModal').addEventListener('click', event => { if (event.target === $('#chapterModal')) closeChapterModal(); });
   $('#chapterForm').addEventListener('submit', submitChapterRequest); $$('#chapterForm input,#chapterForm select').forEach(input => input.addEventListener('input', updateGenerationSummary));
@@ -7867,19 +7975,25 @@
 
   const screen = pageParams.get('screen') || (isTestEnvironment && location.hash === '#quiz' ? 'quiz' : (isTestEnvironment && location.hash === '#answer' ? 'answer' : null));
   let brandTaps = 0, brandTapTimeout;
+  // Five taps on the logo: for an admin account, asks for the admin PIN (or locks the tools again).
+  // For everyone else nothing happens and nothing is shown, so students learn nothing from trying.
   async function unlockDeveloperMode() {
     brandTaps = 0;
-    await syncAdminRole();
-    if (state.role !== 'admin') {
-      toast('This account isn’t an admin. The owner can grant access with scripts/set-admin.js.');
+    if (isTestEnvironment && pageParams.get('role') === 'admin') return;
+    if (state.role === 'admin') {
+      if (confirm('Lock admin tools on this device?')) lockAdminTools();
       return;
     }
-    toast('Admin tools are on. Open a Class 10 subject and use 🛠 Build on a chapter.');
+    const status = await syncAdminRole({ refresh: true });
+    if (!status.admin) return;
+    if (status.unlocked) {
+      toast('Admin tools are on.');
+      return;
+    }
+    openAdminPinModal(status);
   }
-  // The 5-tap shortcut is for local previews and debug APKs only; production admins get their role from their profile.
-  const developerModeAllowed = isTestEnvironment;
   function handleDeveloperBrandTap() {
-    if (!developerModeAllowed) return;
+    if (!cloud?.isAuthenticated?.()) return;
     brandTaps++; clearTimeout(brandTapTimeout);
     if (brandTaps >= 5) unlockDeveloperMode();
     brandTapTimeout = setTimeout(() => brandTaps = 0, 1000);

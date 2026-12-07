@@ -3,6 +3,8 @@
 // One generation job per chapter build. An admin starts it; it runs as a chain of Cloud Tasks,
 // one part per task, so a slow or failed part is retried on its own:
 //   map → exercise × N → verify → pool × P → check × C → awaiting_review
+// There is no fixed number of questions: Set 1 is every exercise question the PDF has, and the
+// Pro pool is as large as the chapter map says each section's content supports.
 // Drafts live in contentJobs/{jobId}/questions/{questionId} until an admin publishes them.
 
 const crypto = require("node:crypto");
@@ -15,8 +17,10 @@ const { storage, writeChunked } = require("./store");
 const { MARKS } = require("./schemas");
 
 const JOBS = "contentJobs";
-const DEFAULT_POOL_SIZE = 150;
-const POOL_BATCH = 25;
+const POOL_BATCH = 25;      // Pro questions per Claude call
+const EXERCISE_PART = 12;  // exercise questions copied per Claude call, so long exercises never get cut off
+// Only a guard against a misread chapter map running up the bill; real NCERT sections sit far below it.
+const TOPIC_CEILING = 120;
 const CHECK_BATCH = 25;
 const MAX_ATTEMPTS = 3;
 
@@ -64,6 +68,7 @@ function publicJob(id, data) {
     poolSize: data.poolSize,
     exercises: (data.plan?.exercises || []).map(e => ({ heading: e.heading, page: e.page, count: e.questionRefs.length })),
     topics: (data.plan?.topics || []).map(t => t.name),
+    topicCounts: (data.plan?.topics || []).map(t => ({ name: t.name, count: t.questionCount || 0 })),
     counts: data.counts || { exercise: 0, pool: 0 },
     verification: {
       ran: Boolean(data.verification?.ran),
@@ -81,7 +86,7 @@ function publicJob(id, data) {
 
 // ---------- admin actions ----------
 
-async function startJob(admin, chapterId, options = {}) {
+async function startJob(admin, chapterId) {
   const chapter = catalog.requireChapter(chapterId);
   if (!(await storage().exists(chapter.storagePath))) {
     throw httpError(409, "Upload this chapter's textbook PDF first.");
@@ -91,13 +96,12 @@ async function startJob(admin, chapterId, options = {}) {
     .where("status", "in", ["queued", "generating"])
     .limit(1).get();
   if (!running.empty) throw httpError(409, "This chapter is already being generated.");
-  const poolSize = Math.min(300, Math.max(15, Math.round(Number(options.poolSize) || DEFAULT_POOL_SIZE)));
   const jobId = `${chapter.id}-${Date.now().toString(36)}-${crypto.randomBytes(3).toString("hex")}`;
   await jobRef(jobId).set({
     chapterId: chapter.id,
     status: "queued",
     step: { phase: "map", index: 0 },
-    poolSize,
+    poolSize: 0,
     progress: "Waiting to start",
     counts: { exercise: 0, pool: 0 },
     usage: {},
@@ -280,34 +284,54 @@ async function retry(jobId) {
 
 // ---------- the worker ----------
 
+/** Splits each exercise into parts of EXERCISE_PART questions and each topic into Pro batches. */
+function planParts(exercises, topics) {
+  const exerciseParts = [];
+  exercises.forEach((exercise, e) => {
+    for (let start = 0; start < exercise.questionRefs.length; start += EXERCISE_PART) {
+      exerciseParts.push({ exercise: e, start, refs: exercise.questionRefs.slice(start, start + EXERCISE_PART) });
+    }
+  });
+  const poolParts = [];
+  topics.forEach((topic, t) => {
+    const parts = Math.ceil(topic.questionCount / POOL_BATCH);
+    for (let part = 0; part < parts; part++) {
+      poolParts.push({ topic: t, part, parts, count: Math.min(POOL_BATCH, topic.questionCount - part * POOL_BATCH) });
+    }
+  });
+  return { exerciseParts, poolParts, poolSize: topics.reduce((sum, t) => sum + t.questionCount, 0) };
+}
+
 function nextStep(data, phase, index) {
-  const exercises = data.plan?.exercises?.length || 0;
-  const poolBatches = Math.ceil((data.poolSize || 0) / POOL_BATCH);
+  const exerciseParts = data.plan?.exerciseParts?.length || 0;
+  const poolParts = data.plan?.poolParts?.length || 0;
   const checkBatches = data.checkBatches || 0;
-  if (phase === "map") return exercises ? { phase: "exercise", index: 0 } : { phase: "verify", index: 0 };
-  if (phase === "exercise") return index + 1 < exercises ? { phase: "exercise", index: index + 1 } : { phase: "verify", index: 0 };
-  if (phase === "verify") return poolBatches ? { phase: "pool", index: 0 } : { phase: "check", index: 0 };
-  if (phase === "pool") return index + 1 < poolBatches ? { phase: "pool", index: index + 1 } : { phase: "check", index: 0 };
+  if (phase === "map") return exerciseParts ? { phase: "exercise", index: 0 } : { phase: "verify", index: 0 };
+  if (phase === "exercise") return index + 1 < exerciseParts ? { phase: "exercise", index: index + 1 } : { phase: "verify", index: 0 };
+  if (phase === "verify") return poolParts ? { phase: "pool", index: 0 } : { phase: "check", index: 0 };
+  if (phase === "pool") return index + 1 < poolParts ? { phase: "pool", index: index + 1 } : { phase: "check", index: 0 };
   if (phase === "check") return index + 1 < checkBatches ? { phase: "check", index: index + 1 } : { phase: "done", index: 0 };
   return { phase: "done", index: 0 };
 }
 
 function progressText(data, step) {
-  const exercises = data.plan?.exercises || [];
+  const plan = data.plan || {};
   switch (step.phase) {
     case "map": return "Reading the chapter";
-    case "exercise": return `Copying ${exercises[step.index]?.heading || "exercise"} (${step.index + 1} of ${exercises.length})`;
+    case "exercise": {
+      const part = plan.exerciseParts?.[step.index];
+      const heading = plan.exercises?.[part?.exercise]?.heading || "exercise";
+      return `Copying ${heading} (part ${step.index + 1} of ${plan.exerciseParts?.length || 1})`;
+    }
     case "verify": return "Checking Set 1 against the PDF";
-    case "pool": return `Writing Pro questions (batch ${step.index + 1} of ${Math.ceil(data.poolSize / POOL_BATCH)})`;
+    case "pool": {
+      const part = plan.poolParts?.[step.index];
+      const topic = plan.topics?.[part?.topic]?.name || "the chapter";
+      return `Writing Pro questions on ${topic} (batch ${step.index + 1} of ${plan.poolParts?.length || 1}, ${data.poolSize || 0} questions in all)`;
+    }
     case "check": return `Checking answers (batch ${step.index + 1} of ${data.checkBatches || 1})`;
     default: return "Ready for review";
   }
-}
-
-function topicsForBatch(topics, batch, batches) {
-  if (!topics.length) return [{ name: "Whole chapter", summary: "All sections of the chapter" }];
-  const picked = topics.filter((_, index) => index % batches === batch % batches);
-  return picked.length ? picked : [topics[batch % topics.length]];
 }
 
 async function writeQuestions(jobId, questions) {
@@ -329,24 +353,32 @@ async function runPart(jobId, phase, index, ctx) {
     const exercises = result.parsed.exercises
       .map(e => ({ heading: sanitize.text(e.heading, 80), page: Number(e.page) || 0, questionRefs: e.questionRefs.map(r => sanitize.text(r, 40)).filter(Boolean) }))
       .filter(e => e.heading && e.questionRefs.length);
-    const topics = result.parsed.topics.map(t => ({ name: sanitize.text(t.name, 200), summary: sanitize.text(t.summary, 400) })).filter(t => t.name);
-    update.plan = { exercises, topics };
+    const topics = result.parsed.topics.map(t => ({
+      name: sanitize.text(t.name, 200),
+      summary: sanitize.text(t.summary, 400),
+      questionCount: Math.min(TOPIC_CEILING, Math.max(0, Math.round(Number(t.questionCount) || 0)))
+    })).filter(t => t.name);
+    const parts = planParts(exercises, topics);
+    update.plan = { exercises, topics, exerciseParts: parts.exerciseParts, poolParts: parts.poolParts };
+    update.poolSize = parts.poolSize;
   } else if (phase === "exercise") {
-    const exercise = data.plan.exercises[index];
-    const result = await generator.transcribeExercise(ctx, exercise);
+    const part = data.plan.exerciseParts[index];
+    const exercise = data.plan.exercises[part.exercise];
+    const result = await generator.transcribeExercise(ctx, exercise, part.refs);
     usage = result.usage;
-    const questions = result.parsed.questions.map((item, n) => {
-      const id = `${chapter.id}-ex${index + 1}-${n + 1}`;
+    const questions = result.parsed.questions.map((item, i) => {
+      const n = part.start + i;
+      const id = `${chapter.id}-ex${part.exercise + 1}-${n + 1}`;
       const { question } = sanitize.question({
         ...item,
         options: item.isMultipleChoice ? item.options : [],
         type: item.isMultipleChoice ? "mcq" : "exercise"
       }, { id, section: "exercise", exerciseRef: `${exercise.heading} Q${item.ref}`, topic: chapter.name });
-      return { ...question, order: (index + 1) * 1000 + n, exerciseHeading: exercise.heading, exerciseNumber: sanitize.text(item.ref, 40), checkNote: "" };
+      return { ...question, order: (part.exercise + 1) * 1000 + n, exerciseHeading: exercise.heading, exerciseNumber: sanitize.text(item.ref, 40), checkNote: "" };
     });
-    const expected = exercise.questionRefs.length;
+    const expected = part.refs.length;
     if (questions.length !== expected) {
-      questions.forEach(q => q.warnings.push(`${exercise.heading}: the chapter map listed ${expected} questions, this copy has ${questions.length}.`));
+      questions.forEach(q => q.warnings.push(`${exercise.heading} Q${part.refs[0]}–Q${part.refs[part.refs.length - 1]}: the chapter map listed ${expected} questions, this copy has ${questions.length}.`));
     }
     await writeQuestions(jobId, questions);
     update["counts.exercise"] = FieldValue.increment(questions.length);
@@ -357,16 +389,18 @@ async function runPart(jobId, phase, index, ctx) {
     const mismatches = verify.compare(set1ForCompare(await loadQuestions(jobId)), items, []);
     update.verification = { ran: true, items, accepted: [], mismatches };
   } else if (phase === "pool") {
-    const batches = Math.ceil(data.poolSize / POOL_BATCH);
-    const count = Math.min(POOL_BATCH, data.poolSize - index * POOL_BATCH);
-    const topics = topicsForBatch(data.plan?.topics || [], index, batches);
-    const result = await generator.poolForTopics(ctx, topics, count);
+    const part = data.plan.poolParts[index];
+    const topics = [data.plan.topics[part.topic]];
+    const avoid = part.part === 0 ? [] : (await loadQuestions(jobId))
+      .filter(q => q.section === "pro" && q.topic === topics[0].name)
+      .map(q => sanitize.text(q.question, 200));
+    const result = await generator.poolForTopics(ctx, topics, part.count, avoid);
     usage = result.usage;
     const questions = result.parsed.questions.map((item, n) => {
       const id = `${chapter.id}-p${index + 1}-${n + 1}`;
       const choice = item.type === "mcq" || item.type === "assertion_reason";
       const { question } = sanitize.question({ ...item, options: choice ? item.options : [] }, {
-        id, section: "pro", marks: MARKS[item.type], topic: topics.map(t => t.name).join(", ")
+        id, section: "pro", marks: MARKS[item.type], topic: topics[0].name
       });
       return { ...question, marks: MARKS[item.type] ?? question.marks, order: 100000 + (index + 1) * 1000 + n, exerciseHeading: "", exerciseNumber: "", checkNote: "" };
     });
@@ -445,5 +479,6 @@ module.exports = {
   publish,
   retry,
   runTask,
-  nextStep
+  nextStep,
+  planParts
 };

@@ -172,7 +172,7 @@ Generate once, serve many. Class 10 Mathematics, Science and Social Science chap
 | Chapter PDF | Storage `textbooks/cbse/10/<subject>/<book>-ch<N>.pdf` | the worker only (`storage.rules` deny all) |
 | Drafts | `contentJobs/{jobId}` + `questions/{id}` | admins, through `orbitContent` |
 | **Set 1**: every textbook exercise question, in order, with worked solutions | `questionBanks/{chapterId}` (+ `chunks/`) | any signed-in student, through `orbitContent` |
-| **Pro pool**: ~150 CBSE board-pattern questions from the whole chapter | `premiumQuestionPools/{chapterId}` (+ `chunks/`) | Pro students, 15 unseen questions at a time |
+| **Pro pool**: CBSE board-pattern questions from the whole chapter, as many as each section supports (no fixed number) | `premiumQuestionPools/{chapterId}` (+ `chunks/`) | Pro students, 15 unseen questions at a time |
 | Sets a student has drawn | `practiceProgress/{uid}/chapters/{chapterId}` | the student (read) |
 
 **Generation** (`content/jobs.js`, one Cloud Task per part, each retried on its own up to 3 times):
@@ -182,7 +182,7 @@ Generate once, serve many. Class 10 Mathematics, Science and Social Science chap
 4. *Pro pool* in batches of 25 across the chapter's topics (MCQ, assertion–reason, 2/3/5-mark, case-based).
 5. *Check answers*: every question is re-solved; disagreements are flagged for the reviewer.
 
-Claude calls (`content/generator.js`): `claude-opus-5-5`, `effort: "high"`, structured outputs (zod), streaming, the PDF as a cached `document` block, and the server-side refusal fallback (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`). Expect roughly **$1–2 per chapter** (the admin panel shows it from the API's usage numbers), so about $60–100 for all 48 chapters, paid once. Generated SVG figures and tables are cleaned on the server (`content/sanitize.js`) before anyone sees them.
+Claude calls (`content/generator.js`): `claude-opus-5-5`, `effort: "high"`, structured outputs (zod), streaming, the PDF as a cached `document` block, and the server-side refusal fallback (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`). There is no fixed number of questions: Set 1 is every exercise question in the PDF (long exercises are copied 12 questions per call so nothing is cut off), and the chapter map sets each section's Pro question count from how much it teaches. Cost therefore follows the chapter's length; the admin panel shows the real figure from the API's usage numbers. Run `scripts/try-generate.js` on a chapter first to see it. Generated SVG figures and tables are cleaned on the server (`content/sanitize.js`) before anyone sees them.
 
 ### Running it
 
@@ -193,10 +193,11 @@ Claude calls (`content/generator.js`): `claude-opus-5-5`, `effort: "high"`, stru
 2. Enable Cloud Storage for the project (Firebase console › Storage) and the Cloud Tasks API (`gcloud services enable cloudtasks.googleapis.com`).
 3. Deploy: `firebase deploy --only functions,firestore,storage` (rules, indexes, `orbitContent`, `orbitContentWorker`).
    If starting a job fails with a Cloud Tasks permission error, grant the functions' service account the *Cloud Tasks Enqueuer* role. The admin panel's "Open PDF" link needs *Service Account Token Creator* on that account; without it the link is hidden.
-4. Make yourself an admin, then sign out and back in:
+4. Make yourself an admin with a PIN, then sign out and back in. The script asks for the PIN (6–12 digits) with hidden typing; it is stored only as a hash:
    ```powershell
-   node scripts/set-admin.js --project first-project-6f4ed --email <your sign-in email>
+   node scripts/set-admin.js --project first-project-6f4ed --email <your sign-in email> --pin
    ```
+   Admin tools (🛠 Build, Review, Publish) stay hidden even for an admin until the PIN is entered: tap the OrbitLearn logo 5 times in the app and type it. They are on demand only: every sign-in, app start or reload begins with them hidden, and they stay on only until **🔒 Lock admin** (or 5 more taps), signing out or closing the app (12 hours at most). Five wrong PINs lock it for 15 minutes. For students the taps do nothing. The server checks the admin claim and the PIN session on every admin route, so changing the app can't get around it. Change a PIN with `--pin-only` (this signs out every unlocked device); `--remove` takes admin away, deletes the PIN and signs the account out everywhere.
 5. Upload the chapter PDFs, named as `node scripts/upload-textbooks.js --list` prints (e.g. `mathematics-ch4.pdf`, `history-ch2.pdf`):
    ```powershell
    node scripts/upload-textbooks.js --project first-project-6f4ed --dir "D:/NCERT/Class 10" --dry-run
@@ -209,4 +210,4 @@ If `orbitContent` can't be reached, the app falls back to its built-in chapter l
 
 ## Tests
 
-`npm test` (in `functions/`) starts the Firebase Auth and Firestore emulators (project `demo-orbitlearn`, no cloud access) and runs `test/billing.test.js`, `test/content.test.js` and `test/premium.test.js` one after the other. `content.test.js` runs whole generation jobs with a fake Claude client and in-memory Storage. It covers verification blocking publish, admin-only routes, the free Set 1, Pro sets of 15 until the pool runs out, retrying a failed part, and checks that no student route ever calls Claude. They drive the real HTTP handlers with emulator sign-in tokens against fake Razorpay and Google Play APIs, publish `content/premium` with the upload script, and check the Firestore rules for billing data and Pro content. The Firestore emulator needs Java 21 or later on `PATH`.
+`npm test` (in `functions/`) starts the Firebase Auth and Firestore emulators (project `demo-orbitlearn`, no cloud access) and runs `test/billing.test.js`, `test/content.test.js` and `test/premium.test.js` one after the other. `content.test.js` runs whole generation jobs with a fake Claude client and in-memory Storage. It covers verification blocking publish, admin-only routes, the admin PIN (lockout after 5 wrong tries, students can't unlock), the free Set 1, Pro sets of 15 until the pool runs out, retrying a failed part, and checks that no student route ever calls Claude. They drive the real HTTP handlers with emulator sign-in tokens against fake Razorpay and Google Play APIs, publish `content/premium` with the upload script, and check the Firestore rules for billing data and Pro content. The Firestore emulator needs Java 21 or later on `PATH`.

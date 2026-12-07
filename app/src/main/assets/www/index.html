@@ -13,7 +13,7 @@
   <title>OrbitLearn — Class 10 CBSE AI Study Companion</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=44">
+  <link rel="stylesheet" href="styles.css?v=49">
 </head>
 <body class="auth-pending">
   <section id="authFlow" class="auth-flow" aria-label="Student access">
@@ -366,38 +366,51 @@
       </section>
 
       <section id="profileView" class="view" data-view="profile">
-        <div class="profile-shell">
-          <div class="page-heading profile-heading"><p class="eyebrow">STUDENT PROFILE</p><h1>Your learning space</h1><p id="profileIntro">Choose the board, class, and subjects you want to practise.</p></div>
-          <article class="profile-card profile-hero-card">
-            <div class="profile-avatar user-initials">AS</div>
-            <div class="profile-hero-copy"><h2 class="user-name">Student</h2><p id="profileGrade">CBSE learner</p><span class="profile-level">Level 4 · Curious Explorer</span></div>
-            <div class="profile-hero-actions"><button class="secondary-btn compact" id="profileSaveSetup">Save setup</button><button class="primary-btn compact" id="profileStartSubject">Open subject</button></div>
+        <div class="pf-shell">
+          <div class="page-heading pf-heading"><p class="eyebrow">PROFILE</p><h1>Your account</h1></div>
+
+          <article class="pf-hero">
+            <div class="pf-avatar user-initials" aria-hidden="true">AS</div>
+            <div class="pf-identity">
+              <div class="pf-name-row" id="pfNameRow"><h2 class="user-name">Student</h2><button type="button" class="pf-link" id="pfEditName">Edit name</button></div>
+              <form class="pf-name-form hidden" id="pfNameForm" autocomplete="off">
+                <input id="pfNameInput" type="text" maxlength="40" aria-label="Your name">
+                <button type="submit" class="pf-name-save">Save</button>
+                <button type="button" class="pf-name-cancel" id="pfNameCancel">Cancel</button>
+              </form>
+              <p class="pf-board" id="pfBoard">CBSE · Class 10 · Board exam prep</p>
+            </div>
+            <div class="pf-stats" aria-label="Your practice so far">
+              <div><strong id="pfSolved">0</strong><span>answered</span></div>
+              <div><strong id="pfAccuracy">—</strong><span>right</span></div>
+              <div><strong id="pfStreak">0</strong><span id="pfStreakUnit">day streak</span></div>
+            </div>
           </article>
 
-          <div class="profile-layout">
-            <section class="profile-panel setup-panel">
-              <div class="panel-heading"><span>LEARNING SETUP</span><h2>Create or update student path</h2><p>These selections decide which subjects, chapters, and uploaded source PDFs are shown in the app.</p></div>
-              <div class="setup-form-grid">
-                <label><span>Board</span><select id="profileBoardSelect"><option>CBSE</option><option>ICSE</option><option>State Board</option><option>NCERT</option></select></label>
-                <label><span>Class</span><select id="profileClassSelect"><option value="10" selected>Class 10</option><option value="8" class="legacy-grade-opt hidden">Class 8</option><option value="9" class="legacy-grade-opt hidden">Class 9</option></select></label>
-                <label><span>Preferred subject</span><select id="profileSubjectSelect"></select></label>
-              </div>
-              <div class="profile-actions-row"><button class="primary-btn compact" id="profileCreatePath">Create / update path</button><button class="secondary-btn compact" id="changeGradeProfile">Full onboarding</button></div>
+          <div class="pf-grid">
+            <section class="pf-panel pf-plan" id="profilePlanCard">
+              <p class="pf-kicker">YOUR PLAN</p>
+              <h3 id="profilePlanTitle">Free Learner</h3>
+              <p class="pf-sub" id="profilePlanDesc"></p>
+              <ul class="pf-features" id="pfFeatures"></ul>
+              <button type="button" class="primary-btn" id="profilePlanAction">Unlock Pro · ₹75/month</button>
             </section>
 
-            <section class="profile-panel subject-manager-panel">
-              <div class="panel-heading"><span>SUBJECTS</span><h2>View all subjects</h2><p>Add subjects to Home and choose which one opens by default.</p></div>
-              <div id="profileSubjectLibrary" class="profile-subject-library"></div>
-              <div class="custom-subject-row"><input id="customSubjectInput" type="text" placeholder="Create custom subject, e.g. Economics"><button id="addCustomSubject">Add subject</button></div>
+            <section class="pf-panel">
+              <p class="pf-kicker">YOUR SUBJECTS</p>
+              <h3>Home opens with</h3>
+              <p class="pf-sub">Tap a subject to make it your default.</p>
+              <div class="pf-subjects" id="pfSubjects"></div>
             </section>
-          </div>
 
-          <div class="profile-quick-grid">
-            <article><span>Active setup</span><strong id="settingsGrade">Not selected</strong><small id="profileActiveSubject">Subject not selected</small></article>
-            <article><span>Learning goal</span><strong>All textbook exercises first</strong><small>Then unlock 20 important and 50 full-chapter practice.</small></article>
-            <article id="profilePlanCard"><span>Plan</span><strong id="profilePlanTitle">Free Learner</strong><small id="profilePlanDesc">Text Book Q&amp;A unlocked</small><button class="primary-btn compact" id="profilePlanAction" data-open-pro style="margin-top:6px;">Unlock Pro · ₹75/mo</button></article>
-            <article><span>Account</span><strong id="settingsEmail">Student account</strong><div class="account-actions"><button id="logoutButton">Sign out</button><button id="openDeleteAccount" class="danger-link" type="button">Delete account</button></div></article>
-            <article><span>Compliance</span><strong>Privacy &amp; Safety</strong><button id="openPrivacyPolicy" type="button">Privacy Policy</button></article>
+            <section class="pf-panel pf-account">
+              <p class="pf-kicker">ACCOUNT</p>
+              <div class="pf-row pf-row-static"><span>Signed in as</span><strong id="settingsEmail">Student account</strong></div>
+              <button type="button" class="pf-row" id="pfOpenProgress"><span>Your full progress</span><b aria-hidden="true">›</b></button>
+              <button type="button" class="pf-row" id="openPrivacyPolicy"><span>Privacy Policy</span><b aria-hidden="true">›</b></button>
+              <button type="button" class="pf-row" id="logoutButton"><span>Sign out</span><b aria-hidden="true">›</b></button>
+              <button type="button" class="pf-row pf-danger" id="openDeleteAccount"><span>Delete account</span><b aria-hidden="true">›</b></button>
+            </section>
           </div>
         </div>
       </section>
@@ -947,11 +960,11 @@
   <script>window.addEventListener('error', function (event) { document.body.dataset.appError = event.message + ' @ ' + event.lineno; });</script>
   <script src="config.js?v=19"></script>
   <script src="approved-sources.js?v=4"></script>
-  <script src="cloud-service.v2.js?v=22"></script>
+  <script src="cloud-service.v2.js?v=25"></script>
   <script src="premium-content.js?v=1"></script>
   <script src="data.js?v=15"></script>
   <script src="past-papers.js?v=2"></script>
-  <script src="app.js?v=42"></script>
+  <script src="app.js?v=46"></script>
   <script src="math-blackboard.js?v=16"></script>
 </body>
 </html>

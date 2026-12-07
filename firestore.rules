@@ -61,6 +61,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Admin PIN hashes and unlocked admin sessions (functions/content/adminAccess.js). Server only.
+    match /adminAccess/{uid} {
+      allow read, write: if false;
+    }
+
     // Which Pro sets a student has drawn. Written by the function; a student may read their own.
     match /practiceProgress/{uid}/{rest=**} {
       allow read: if request.auth != null && request.auth.uid == uid;

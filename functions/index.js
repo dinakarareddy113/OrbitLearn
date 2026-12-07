@@ -19,6 +19,7 @@ const catalog = require("./content/catalog");
 const jobs = require("./content/jobs");
 const practice = require("./content/practice");
 const contentStore = require("./content/store");
+const adminAccess = require("./content/adminAccess");
 
 const REGION = "asia-south1";
 // Play Console > Monetization setup > Real-time developer notifications publishes to this topic.
@@ -80,7 +81,7 @@ function applyCors(req, res, androidAllowed = path => ANDROID_ROUTES.has(path)) 
   }
   if (origin) res.set("Access-Control-Allow-Origin", origin);
   res.set("Vary", "Origin");
-  res.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Orbit-Admin-Session");
   res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.set("Access-Control-Max-Age", "3600");
   if (req.method === "OPTIONS") {
@@ -311,11 +312,14 @@ exports.orbitSendVerificationEmail = onRequest({
 //   GET  /banks/:chapterId               Set 1: the chapter's textbook exercise questions (free)
 //   POST /practice-sets {chapterId}      Pro: the next 15 unseen questions from the chapter's pool
 //   GET  /practice-sets?chapterId=...    Pro: the student's earlier sets, to practise again
-// Admins (custom claim admin: true, set with scripts/set-admin.js):
-//   GET  /admin/me                                   confirms admin access
+// Admins: custom claim admin: true AND an unlocked PIN session (both set up with scripts/set-admin.js).
+// Every admin route except me/unlock/lock needs the X-Orbit-Admin-Session header from /admin/unlock.
+//   GET  /admin/me                                   {admin, pinSet, unlocked, expiresAt, lockedUntil}
+//   POST /admin/unlock {pin}                         check the PIN: {token, expiresAt}; 5 wrong PINs lock it for 15 min
+//   POST /admin/lock                                 end this device's admin session
 //   POST /admin/textbooks/:chapterId                 upload the chapter PDF {data: base64}
 //   GET  /admin/textbooks/:chapterId                 {uploaded, url} (short-lived link for the review view)
-//   POST /admin/jobs {chapterId, poolSize?}          start generation
+//   POST /admin/jobs {chapterId}                     start generation (size follows the PDF)
 //   GET  /admin/jobs[?chapterId=]                    list jobs
 //   GET  /admin/jobs/:jobId                          job with all draft questions and Set 1 differences
 //   POST /admin/jobs/:jobId/questions                add a missed exercise question
@@ -365,7 +369,14 @@ async function routeContent(req, user) {
 
   if (!path.startsWith("/admin/")) return null;
   requireAdmin(user);
-  if (method === "GET" && path === "/admin/me") return { admin: true, uid: user.uid };
+  const session = String(req.get("x-orbit-admin-session") || "");
+  if (method === "GET" && path === "/admin/me") return { admin: true, uid: user.uid, ...(await adminAccess.status(user.uid, session)) };
+  if (method === "POST" && path === "/admin/unlock") return adminAccess.unlock(user.uid, String(body.pin || ""));
+  if (method === "POST" && path === "/admin/lock") {
+    await adminAccess.lock(user.uid, session);
+    return { locked: true };
+  }
+  await adminAccess.requireSession(user.uid, session);
 
   if ((match = path.match(/^\/admin\/textbooks\/([a-z0-9-]+)$/))) {
     const chapter = catalog.requireChapter(match[1]);
@@ -386,7 +397,7 @@ async function routeContent(req, user) {
 
   if (path === "/admin/jobs") {
     if (method === "GET") return { jobs: await jobs.listJobs(query.get("chapterId") || "") };
-    if (method === "POST") return jobs.startJob(user, String(body.chapterId || ""), { poolSize: body.poolSize });
+    if (method === "POST") return jobs.startJob(user, String(body.chapterId || ""));
   }
   if ((match = path.match(/^\/admin\/jobs\/([A-Za-z0-9-]+)(\/.*)?$/))) {
     const jobId = match[1];

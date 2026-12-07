@@ -18,6 +18,7 @@ const store = require("../content/store");
 const verify = require("../content/verify");
 const practice = require("../content/practice");
 const sanitize = require("../content/sanitize");
+const adminAccess = require("../content/adminAccess");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 
@@ -62,6 +63,7 @@ function reply(parsed) {
   };
 }
 
+const poolPrompts = [];
 generator.setClientForTests({
   beta: {
     messages: {
@@ -81,10 +83,13 @@ generator.setClientForTests({
               { heading: "EXERCISE 4.1", page: 73, questionRefs: ["1(i)", "1(ii)", "2"] },
               { heading: "EXERCISE 4.2", page: 76, questionRefs: ["1", "2"] }
             ],
-            topics: [{ name: "Quadratic Equations", summary: "Standard form" }, { name: "Solution by Factorisation", summary: "Splitting the middle term" }]
+            topics: [
+              { name: "Quadratic Equations", summary: "Standard form", questionCount: 30 },
+              { name: "Solution by Factorisation", summary: "Splitting the middle term", questionCount: 20 }
+            ]
           });
         }
-        if (text.startsWith("Transcribe the block")) {
+        if (text.startsWith("Transcribe the block") || text.startsWith("Transcribe only these questions")) {
           const heading = text.match(/"([^"]+)"/)[1];
           return reply({
             heading,
@@ -97,6 +102,7 @@ generator.setClientForTests({
         }
         if (text.startsWith("Read this chapter's EXERCISE blocks")) return reply({ items: TEXTBOOK });
         if (text.includes("new CBSE board-exam practice questions")) {
+          poolPrompts.push(text);
           const count = Number(text.match(/Write (\d+) new/)[1]);
           const types = ["mcq", "assertion_reason", "very_short", "short", "long", "case_based"];
           return reply({
@@ -148,6 +154,7 @@ function call({ method = "GET", path = "/", user, origin = WEB_ORIGIN, body }) {
   const headers = {};
   if (origin !== undefined && origin !== null) headers.origin = origin;
   if (user) headers.authorization = `Bearer ${user.idToken}`;
+  if (user?.session) headers["x-orbit-admin-session"] = user.session;
   const req = { method, url: path, body: body ?? {}, headers, get: name => headers[name.toLowerCase()] };
   return new Promise(resolve => {
     const res = {
@@ -171,12 +178,18 @@ async function setProUntil(uid, ms) {
 
 const PDF = Buffer.from("%PDF-1.7\n% fake chapter\n").toString("base64");
 let admin, student, proStudent;
+const ADMIN_PIN = "482913";
 
 test.before(async () => {
   admin = await newUser("admin", { admin: true });
   student = await newUser("student");
   proStudent = await newUser("pro");
   await setProUntil(proStudent.uid, Date.now() + 30 * DAY);
+  // The admin unlocks with their PIN; every admin call below carries the session token.
+  await adminAccess.setPin(admin.uid, ADMIN_PIN);
+  const unlocked = await call({ method: "POST", path: "/admin/unlock", user: admin, body: { pin: ADMIN_PIN } });
+  assert.equal(unlocked.status, 200, JSON.stringify(unlocked.body));
+  admin.session = unlocked.body.token;
 });
 
 // ---------- unit checks ----------
@@ -230,6 +243,50 @@ test("admin routes need the admin claim", async () => {
   assert.equal((await call({ path: "/admin/me", user: admin })).status, 200);
 });
 
+test("admin tools need the PIN: wrong PINs lock out, students can't unlock, lock ends the session", async () => {
+  // A student (no admin claim) can't even try a PIN.
+  assert.equal((await call({ method: "POST", path: "/admin/unlock", user: student, body: { pin: ADMIN_PIN } })).status, 403);
+  await adminAccess.setPin(student.uid, "111111").catch(() => {}); // a PIN alone grants nothing
+  assert.equal((await call({ method: "POST", path: "/admin/unlock", user: student, body: { pin: "111111" } })).status, 403);
+
+  const other = await newUser("admin2", { admin: true });
+  // Admin claim but no PIN yet: tools stay locked.
+  let me = await call({ path: "/admin/me", user: other });
+  assert.deepEqual([me.body.admin, me.body.pinSet, me.body.unlocked], [true, false, false]);
+  assert.equal((await call({ method: "POST", path: "/admin/unlock", user: other, body: { pin: "123456" } })).body.code, "pin_not_set");
+  const locked = await call({ path: "/admin/jobs", user: other });
+  assert.equal(locked.status, 401);
+  assert.equal(locked.body.code, "admin_locked");
+
+  await adminAccess.setPin(other.uid, "905172");
+  for (let i = 1; i <= 4; i++) {
+    const wrong = await call({ method: "POST", path: "/admin/unlock", user: other, body: { pin: "000000" } });
+    assert.equal(wrong.status, 401);
+    assert.match(wrong.body.error, new RegExp(`${5 - i} tr`));
+  }
+  const fifth = await call({ method: "POST", path: "/admin/unlock", user: other, body: { pin: "000000" } });
+  assert.equal(fifth.status, 423);
+  const stillLocked = await call({ method: "POST", path: "/admin/unlock", user: other, body: { pin: "905172" } });
+  assert.equal(stillLocked.status, 423, "even the right PIN waits out the lockout");
+  assert.ok((await call({ path: "/admin/me", user: other })).body.lockedUntil);
+
+  // After the lockout, the right PIN opens a session for this device only.
+  await getFirestore().collection("adminAccess").doc(other.uid).update({ lockedUntil: 0 });
+  const opened = await call({ method: "POST", path: "/admin/unlock", user: other, body: { pin: "905172" } });
+  assert.equal(opened.status, 200);
+  other.session = opened.body.token;
+  assert.equal((await call({ path: "/admin/jobs", user: other })).status, 200);
+  assert.equal((await call({ path: "/admin/jobs", user: { ...other, session: "made-up" } })).status, 401);
+  me = await call({ path: "/admin/me", user: other });
+  assert.equal(me.body.unlocked, true);
+  const stored = (await getFirestore().collection("adminAccess").doc(other.uid).get()).data();
+  assert.ok(!JSON.stringify(stored).includes("905172") && !JSON.stringify(stored).includes(other.session), "neither PIN nor token is stored");
+
+  // Locking ends it.
+  await call({ method: "POST", path: "/admin/lock", user: other });
+  assert.equal((await call({ path: "/admin/jobs", user: other })).status, 401);
+});
+
 test("the Android app may read chapters but not use admin routes", async () => {
   assert.equal((await call({ path: "/chapters", user: student, origin: "null" })).status, 200);
   assert.equal((await call({ path: "/admin/me", user: admin, origin: "null" })).status, 403);
@@ -237,6 +294,18 @@ test("the Android app may read chapters but not use admin routes", async () => {
 });
 
 // ---------- the full flow ----------
+
+test("long exercises are copied in parts and the pool follows each section's size", () => {
+  const refs = Array.from({ length: 30 }, (_, i) => String(i + 1));
+  const plan = jobs.planParts(
+    [{ heading: "EXERCISE 1", questionRefs: refs }, { heading: "EXERCISE 2", questionRefs: ["1"] }],
+    [{ name: "A", questionCount: 60 }, { name: "B", questionCount: 0 }, { name: "C", questionCount: 7 }]
+  );
+  assert.deepEqual(plan.exerciseParts.map(p => [p.exercise, p.start, p.refs.length]), [[0, 0, 12], [0, 12, 12], [0, 24, 6], [1, 0, 1]]);
+  assert.deepEqual(plan.exerciseParts.flatMap(p => p.refs).slice(0, 30), refs, "every question, in order");
+  assert.deepEqual(plan.poolParts.map(p => [p.topic, p.count]), [[0, 25], [0, 25], [0, 10], [2, 7]]);
+  assert.equal(plan.poolSize, 67);
+});
 
 test("upload → generate → verify → review → publish, then free and Pro reading", async () => {
   // A job can't start without the PDF, and uploads must be PDFs.
@@ -248,14 +317,20 @@ test("upload → generate → verify → review → publish, then free and Pro r
 
   // Generate. The "model" forgets Exercise 4.2 Q2 when copying.
   dropFromTranscript = "2";
-  const started = await call({ method: "POST", path: "/admin/jobs", user: admin, body: { chapterId: CHAPTER, poolSize: 50 } });
+  const started = await call({ method: "POST", path: "/admin/jobs", user: admin, body: { chapterId: CHAPTER } });
   assert.equal(started.status, 200, JSON.stringify(started.body));
   assert.equal((await call({ method: "POST", path: "/admin/jobs", user: admin, body: { chapterId: CHAPTER } })).status, 409, "one job per chapter at a time");
   const jobId = started.body.id;
   claudeCalls = 0;
+  poolPrompts.length = 0;
   await drain();
-  // map + 2 exercises + verify + 2 pool batches (50 = 25 + 25) + 3 answer-check batches (53 questions)
-  assert.equal(claudeCalls, 1 + 2 + 1 + 2 + 3);
+  // No fixed pool size: the chapter map says its two sections support 30 + 20 questions.
+  // map + 2 exercises + verify + 3 pool batches (25 + 5 for the first section, 20 for the second) + 3 answer checks (53 questions)
+  assert.equal(claudeCalls, 1 + 2 + 1 + 3 + 3);
+  assert.deepEqual(poolPrompts.map(p => Number(p.match(/Write (\d+) new/)[1])), [25, 5, 20]);
+  assert.ok(!poolPrompts[0].includes("already exist"), "the first batch of a section has nothing to avoid");
+  assert.ok(poolPrompts[1].includes("already exist") && poolPrompts[1].split("\n- Pro question").length - 1 === 25,
+    "the second batch of a section is told the 25 questions already written for it");
 
   let job = (await call({ path: `/admin/jobs/${jobId}`, user: admin })).body;
   assert.equal(job.status, "awaiting_review", job.error);
@@ -363,7 +438,7 @@ test("upload → generate → verify → review → publish, then free and Pro r
 test("a part that keeps failing marks the job failed, and retry resumes from that part", async () => {
   const chapterId = "cbse-10-science-ch2";
   await call({ method: "POST", path: `/admin/textbooks/${chapterId}`, user: admin, body: { data: PDF } });
-  const started = await call({ method: "POST", path: "/admin/jobs", user: admin, body: { chapterId, poolSize: 15 } });
+  const started = await call({ method: "POST", path: "/admin/jobs", user: admin, body: { chapterId } });
   const jobId = started.body.id;
   const task = queue.shift();
   const original = generator.mapChapter;
