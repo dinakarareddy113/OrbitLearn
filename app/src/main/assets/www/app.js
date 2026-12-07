@@ -2106,6 +2106,7 @@
     modal.setAttribute('aria-hidden', 'true');
     clearInterval(contentState.modalTimer);
     contentState.modalTimer = null;
+    releaseSplitBook(contentState.admin?.split);
     contentState.admin = null;
   }
 
@@ -2309,7 +2310,7 @@
 
   function renderContentBuilder() {
     const admin = contentState.admin;
-    if (!admin) return;
+    if (!admin || admin.split) return;
     const { chapter, job, textbook } = admin;
     const verification = job?.verification;
     const running = job && ['queued', 'generating'].includes(job.status);
@@ -2326,6 +2327,15 @@
           ? `<p>✓ Uploaded${textbook.url ? ` · <a href="${escapeHtml(textbook.url)}" target="_blank" rel="noopener">Open PDF</a>` : ''}</p>`
           : '<p>Not uploaded yet.</p>'}
         <div class="admin-form-row"><input type="file" accept="application/pdf" id="contentPdfInput"><button type="button" class="ghost-btn compact" data-admin="upload">${textbook?.uploaded ? 'Replace PDF' : 'Upload PDF'}</button></div>
+        ${admin.bigUpload ? `<div class="admin-mismatch" id="wholeBookWarning">
+          <strong>This PDF has ${admin.bigUpload.pages} pages, so it looks like a whole book, not one chapter.</strong>
+          <p>Uploaded here, Claude would read the whole book for this one chapter. Split it into chapters instead: that step uses no AI.</p>
+          <div class="admin-form-row">
+            <button type="button" class="primary-btn compact" data-admin="split-open">Split whole book into chapters</button>
+            <button type="button" class="link-btn" data-admin="upload" data-force="1">Upload it as this chapter anyway</button>
+            <button type="button" class="link-btn" data-admin="upload-cancel">Cancel</button>
+          </div>
+        </div>` : `<p class="content-sub small">Have the whole book as one PDF? <button type="button" class="link-btn" data-admin="split-open">Split whole book into chapters</button></p>`}
       </section>
       <section class="admin-step">
         <h4>2 · Generate</h4>
@@ -2424,9 +2434,14 @@
     }
     if (action === 'refresh') return refreshContentBuilder();
     if (action === 'upload') {
-      const file = $('#contentPdfInput')?.files?.[0];
-      return adminRun(() => cloud.content.admin.uploadTextbook(admin.chapter.id, file), 'Textbook PDF uploaded.');
+      const forced = button.dataset.force === '1';
+      return uploadChapterPdf(forced ? admin.bigUpload?.file : $('#contentPdfInput')?.files?.[0], forced);
     }
+    if (action === 'upload-cancel') {
+      admin.bigUpload = null;
+      return renderContentBuilder();
+    }
+    if (action === 'split-open') return openBookSplitter(admin.bigUpload?.file || null);
     if (action === 'generate') {
       if (job && !confirm('Generate this chapter again? The whole build is billed again and replaces the draft once you publish it.')) return;
       return adminRun(() => cloud.content.admin.startJob(admin.chapter.id), 'Generation started. This takes a few minutes.');
@@ -2469,6 +2484,479 @@
     }
     admin.editing = null;
     return adminRun(() => cloud.content.admin.saveQuestion(admin.job.id, questionId, fields), 'Saved.');
+  }
+
+  // ----- admin: split a whole book PDF into one PDF per chapter (in this browser, no AI) -----
+
+  const WHOLE_BOOK_PAGES = 60;                  // one chapter's PDF is never this long
+  const CHAPTER_PDF_LIMIT = 20 * 1024 * 1024;   // the same limit as cloud.content.admin.uploadTextbook
+  const SPLIT_SOURCE_LABELS = { bookmark: 'Found from the PDF bookmark', title: 'Found from the chapter title', layout: 'Matched by page layout, in order' };
+  let bookSplitPromise = null;
+
+  /** Loads book-split.js the first time an admin opens the splitter. Students never download it. */
+  function ensureBookSplitLoaded() {
+    if (window.OrbitBookSplit) return Promise.resolve(window.OrbitBookSplit);
+    if (!bookSplitPromise) {
+      bookSplitPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'book-split.js?v=1';
+        script.onload = () => (window.OrbitBookSplit ? resolve(window.OrbitBookSplit) : reject(new Error('The book splitter did not load.')));
+        script.onerror = () => {
+          bookSplitPromise = null;
+          reject(new Error('Could not load the book splitter. Check your internet connection and try again.'));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return bookSplitPromise;
+  }
+
+  async function countPdfPages(file) {
+    try {
+      const pdfjsLib = await ensurePdfJsLoaded();
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+      const pages = pdf.numPages;
+      pdf.destroy();
+      return pages;
+    } catch (_) {
+      return 0;   // not readable here; the server still checks that the upload is a PDF
+    }
+  }
+
+  /** Uploads one chapter's PDF, unless it is long enough to be a whole book. */
+  async function uploadChapterPdf(file, force = false) {
+    const admin = contentState.admin;
+    if (!admin || admin.busy) return;
+    if (file && !force) {
+      admin.busy = true;
+      const pages = await countPdfPages(file);
+      admin.busy = false;
+      if (contentState.admin !== admin) return;
+      if (pages > WHOLE_BOOK_PAGES) {
+        admin.bigUpload = { file, pages };
+        admin.error = '';
+        return renderContentBuilder();
+      }
+    }
+    admin.bigUpload = null;
+    return adminRun(() => cloud.content.admin.uploadTextbook(admin.chapter.id, file), 'Textbook PDF uploaded.');
+  }
+
+  function releaseSplitBook(split) {
+    try { split?.book?.pdf?.destroy?.(); } catch (_) {}
+  }
+
+  /** Opens the splitter for the book the open chapter belongs to (Social Science has four books). */
+  function openBookSplitter(file = null) {
+    const admin = contentState.admin;
+    if (!admin || state.role !== 'admin') return;
+    clearInterval(contentState.modalTimer);
+    contentState.modalTimer = null;
+    admin.bigUpload = null;
+    const chapters = (contentState.chapters || []).filter(chapter => chapter.subject === admin.chapter.subject && chapter.book === admin.chapter.book);
+    admin.split = {
+      stage: 'pick', busy: false, error: '', file: null, book: null, source: null, found: 0, breaks: [], marked: [],
+      rows: chapters.map(chapter => ({ chapter, start: null, end: null, endTyped: false, source: '', uploaded: false, started: false, state: '', note: '' }))
+    };
+    renderBookSplitter();
+    if (file) readSplitBook(file);
+  }
+
+  function closeBookSplitter() {
+    const admin = contentState.admin;
+    if (!admin?.split) return;
+    releaseSplitBook(admin.split);
+    admin.split = null;
+    openContentModal('<p class="content-loading">Loading…</p>');
+    refreshContentBuilder();
+  }
+
+  function splitRow(chapterId) {
+    return contentState.admin?.split?.rows.find(row => row.chapter.id === chapterId) || null;
+  }
+
+  /** Explains, under the file name, what could not be found in the book and what to do about it. */
+  function splitNotesHtml(split) {
+    const { book, rows } = split;
+    const breaks = split.breaks.filter(page => !split.marked.includes(page));
+    const notes = [];
+    if (rows.some(row => row.source === 'layout')) {
+      notes.push('The words in this PDF cannot be read by a program, so the chapters were matched by page layout only, in book order. Check each chapter\'s first page with View before you upload.');
+    } else if (split.found < rows.length) {
+      const why = book.text === 'none' ? 'This PDF has no text in it (it is a scan: pictures of pages), so the chapters could not be found by name.'
+        : book.text === 'unreadable' ? 'The words in this PDF cannot be read by a program (many NCERT PDFs store their fonts this way), so the chapters could not be found by name.'
+        : 'Some chapters could not be found by name.';
+      const how = breaks.length
+        ? `Its layout shows ${breaks.length} pages that look like the first page of a chapter: ${breaks.join(', ')}.${breaks.length !== rows.length ? ` This subject has ${rows.length} chapters in the app, so this book may be another edition with extra or missing chapters.` : ''} Press View on a chapter, jump through those pages with "Chapter start", and pick the right first page. Last pages fill in by themselves. Leave a chapter empty if the book does not have it.`
+        : 'Type the first page of each chapter below. View helps you find it, and each last page fills in by itself.';
+      notes.push(`${why} ${how}`);
+    }
+    return notes.map(note => `<p class="admin-flag" id="splitTextNote">⚠ ${escapeHtml(note)}</p>`).join('');
+  }
+
+  function splitRanges(split) {
+    return split.rows.map(row => ({ id: row.chapter.id, number: row.chapter.number, start: row.start, end: row.end }));
+  }
+
+  /** Reads the chosen book on this computer and fills in the pages of each chapter it can find. */
+  async function readSplitBook(file) {
+    const admin = contentState.admin;
+    const split = admin?.split;
+    if (!split || split.busy) return;
+    if (!file) {
+      split.error = 'Choose the book PDF first.';
+      return renderBookSplitter();
+    }
+    const current = () => contentState.admin === admin && admin.split === split;
+    split.busy = true;
+    split.error = '';
+    split.stage = 'reading';
+    renderBookSplitter();
+    try {
+      const [tool, pdfjsLib] = await Promise.all([ensureBookSplitLoaded(), ensurePdfJsLoaded()]);
+      const book = await tool.readBook(file, pdfjsLib, (page, total) => {
+        const label = $('#splitProgress');
+        if (label && current()) label.textContent = `Reading page ${page} of ${total}…`;
+      });
+      if (!current()) {
+        book.pdf.destroy();
+        return;
+      }
+      const found = tool.find({ pages: book.pages, outline: book.outline, chapters: split.rows.map(row => row.chapter) });
+      releaseSplitBook(split);
+      Object.assign(split, { book, file, source: null, found: found.found, breaks: found.breaks || [], marked: found.marked || [] });
+      split.rows.forEach((row, index) => Object.assign(row, {
+        start: found.rows[index].start, end: found.rows[index].end, endTyped: false, endBy: '', source: found.rows[index].source,
+        uploaded: false, started: false, state: '', note: ''
+      }));
+      fillSplitEnds(split);   // so a last page that stops at a bookmark or a chapter-like page says why
+    } catch (error) {
+      if (!current()) return;
+      split.error = /password/i.test(`${error?.name} ${error?.message}`)
+        ? 'This PDF needs a password to open. Save a copy without the password and choose that file.'
+        : `This PDF could not be read: ${error?.message || 'unknown error'}`;
+    } finally {
+      split.busy = false;
+      split.stage = split.book ? 'table' : 'pick';
+    }
+    if (current()) renderBookSplitter();
+  }
+
+  function renderBookSplitter() {
+    const admin = contentState.admin;
+    const split = admin?.split;
+    if (!split) return;
+    const first = split.rows[0]?.chapter;
+    const bookName = first?.bookTitle || admin.chapter.subject;
+    const book = split.book;
+    const lock = split.busy ? 'disabled' : '';
+    const pageInput = (row, field, label) => `<input type="number" inputmode="numeric" min="1" max="${book.pageCount}" data-split-field="${field}" value="${row[field] ?? ''}" aria-label="${label} page of chapter ${row.chapter.number}" ${lock}>
+      <button type="button" class="link-btn" data-split="view" data-which="${field}">View</button>`;
+    const html = `
+      <button type="button" class="ghost-btn compact admin-lock-btn" data-split="back">← Back to chapter</button>
+      <p class="content-kicker">🛠 ADMIN · SPLIT WHOLE BOOK</p>
+      <h3>${escapeHtml(bookName)} · ${split.rows.length} chapters</h3>
+      <p class="content-sub">Choose the whole book as one PDF. It is read on this computer and cut into one PDF per chapter. This step uses no AI and costs nothing, and the whole book is not uploaded.</p>
+      ${split.error ? `<p class="content-error">${escapeHtml(split.error)}</p>` : ''}
+      <section class="admin-step">
+        <h4>1 · Choose the book PDF</h4>
+        ${book ? `<p id="splitBookInfo">✓ ${escapeHtml(split.file.name)} · ${book.pageCount} pages · found ${split.found} of ${split.rows.length} chapters</p>` : ''}
+        ${book ? splitNotesHtml(split) : ''}
+        ${split.stage === 'reading'
+          ? '<p class="content-loading" id="splitProgress">Opening the book…</p>'
+          : `<div class="admin-form-row"><input type="file" accept="application/pdf" id="splitPdfInput" ${lock}><button type="button" class="${book ? 'ghost-btn' : 'primary-btn'} compact" data-split="read" ${lock}>${book ? 'Read another PDF' : 'Read book'}</button></div>`}
+      </section>
+      ${book ? `
+      <section class="admin-step">
+        <h4>2 · Check each chapter's pages</h4>
+        <p class="content-sub small">Pages are counted from the first page of this file (1 to ${book.pageCount}), not the page numbers printed in the book. Press View to look through the pages. A chapter's last page fills in from the next chapter's first page. Leave a chapter empty to skip it.</p>
+        <div class="split-table-wrap"><table class="split-table">
+          <thead><tr><th>Chapter</th><th>First page</th><th>Last page</th><th>Pages</th><th>Status</th></tr></thead>
+          <tbody>${split.rows.map(row => `<tr data-split-row="${escapeHtml(row.chapter.id)}">
+            <td><strong>${row.chapter.number}.</strong> ${escapeHtml(row.chapter.name)}<small data-split-hint></small></td>
+            <td>${pageInput(row, 'start', 'First')}</td>
+            <td>${pageInput(row, 'end', 'Last')}</td>
+            <td data-split-count></td>
+            <td data-split-status></td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+        <div id="splitProblems"></div>
+        <div id="splitPreview"></div>
+      </section>
+      <section class="admin-step">
+        <h4>3 · Split and upload</h4>
+        <p>Each chapter is cut out and saved under its own chapter. It replaces the PDF already saved for that chapter, if there is one.</p>
+        <div class="admin-form-row"><button type="button" class="primary-btn" data-split="run"></button></div>
+      </section>
+      <section class="admin-step hidden" id="splitGenerateStep">
+        <h4>4 · Generate</h4>
+        <p>Go back and press Generate in one chapter, or start every uploaded chapter here. Claude bills each chapter once, and the cost of a build is shown on its chapter's Build screen. Students see a chapter only after you Review and Publish it.</p>
+        <div class="admin-form-row"><button type="button" class="ghost-btn" data-split="generate-all"></button></div>
+      </section>` : ''}
+    `;
+    const modal = openContentModal(html);
+    modal.querySelectorAll('[data-split]').forEach(button => button.addEventListener('click', () => handleSplitAction(button)));
+    modal.querySelectorAll('[data-split-field]').forEach(input => {
+      input.addEventListener('input', () => {
+        const value = input.value.trim();
+        changeSplitPage(splitRow(input.closest('[data-split-row]').dataset.splitRow), input.dataset.splitField, value === '' ? null : Number(value));
+      });
+      input.addEventListener('blur', () => setTimeout(paintSplitTable));   // show a last page that filled in while this box had the cursor
+    });
+    paintSplitTable();
+  }
+
+  /** Records a page the admin typed or picked in the viewer. */
+  function changeSplitPage(row, field, value) {
+    const split = contentState.admin?.split;
+    if (!split?.book || !row || split.busy) return;
+    row[field] = value;
+    if (field === 'end') Object.assign(row, { endTyped: value !== null, endBy: '' });
+    Object.assign(row, { source: '', uploaded: false, state: '', note: '' });   // changed pages must be cut again
+    fillSplitEnds(split);
+    paintSplitTable();
+  }
+
+  // A chapter ends on the page before the next chapter starts, unless the admin typed its last page.
+  // It ends sooner when a bookmark starts another part of the book in between (a section page, an
+  // appendix, a chapter that is not in the list), or when a page in between looks like the first page of a chapter that is not in the
+  // list (an older edition has extra chapters). When neither is known, nothing is guessed: one file
+  // could then hold two chapters.
+  function fillSplitEnds(split) {
+    split.rows.forEach((row, index) => {
+      if (row.endTyped) return;
+      const next = split.rows[index + 1];
+      let end = null;
+      let endBy = '';
+      if (row.start !== null) {
+        const nextStart = next ? next.start : null;
+        const nextBreak = split.breaks.find(page => page > row.start) ?? null;
+        if (nextBreak !== null && (nextStart === null || nextBreak < nextStart)) {
+          end = nextBreak - 1;
+          endBy = 'break';
+        } else if (nextStart !== null) {
+          end = nextStart - 1;
+        } else if (!next) {
+          end = row.end ?? split.book.pageCount;
+        }
+      }
+      if (end !== row.end || endBy !== row.endBy) Object.assign(row, { end, endBy, uploaded: false, state: '', note: '' });
+    });
+  }
+
+  /** Updates everything in the table except the page inputs, so typing never loses its place. */
+  function paintSplitTable() {
+    const split = contentState.admin?.split;
+    const tool = window.OrbitBookSplit;
+    if (!split?.book || !tool) return;
+    const check = tool.validate(splitRanges(split), split.book.pageCount, split.breaks, split.marked);
+    const bad = new Set(check.errors.map(problem => problem.id));
+    for (const row of split.rows) {
+      const line = document.querySelector(`[data-split-row="${CSS.escape(row.chapter.id)}"]`);
+      if (!line) continue;
+      const empty = row.start === null && row.end === null;
+      const wrong = bad.has(row.chapter.id);
+      line.classList.toggle('bad', wrong);
+      line.classList.toggle('skipped', empty);
+      for (const field of ['start', 'end']) {
+        const input = $(`[data-split-field="${field}"]`, line);
+        const shown = row[field] === null ? '' : String(row[field]);
+        if (document.activeElement !== input && input.value !== shown) input.value = shown;
+      }
+      const lastRow = row === split.rows[split.rows.length - 1];
+      let hint = 'Not found. Pick its first page, or leave it empty to skip it.';
+      if (!empty) {
+        hint = SPLIT_SOURCE_LABELS[row.source] || 'Pages picked by you';
+        if (row.end === null) hint += '. Type its last page.';
+        else if (!row.endTyped && row.endBy === 'break' && split.marked.includes(row.end + 1)) hint += `. It ends at page ${row.end}: a bookmark starts another part of the book at page ${row.end + 1}.`;
+        else if (!row.endTyped && row.endBy === 'break') hint += `. It ends at page ${row.end}, because page ${row.end + 1} looks like the first page of another chapter: check that.`;
+        else if (!row.endTyped && lastRow && row.end === split.book.pageCount) hint += '. It ends at the last page of the file: check that.';
+      }
+      $('[data-split-hint]', line).textContent = hint;
+      $('[data-split-count]', line).textContent = !wrong && !empty ? String(row.end - row.start + 1) : '—';
+      const status = $('[data-split-status]', line);
+      status.textContent = row.note;
+      status.className = `split-status ${row.state}`;
+    }
+    const problems = $('#splitProblems');
+    if (problems) {
+      problems.innerHTML = [
+        ...check.errors.map(problem => `<p class="content-error">${escapeHtml(problem.message)}</p>`),
+        ...check.warnings.map(problem => `<p class="admin-flag">⚠ ${escapeHtml(problem.message)}</p>`)
+      ].join('');
+    }
+    const plural = count => `${count} chapter${count === 1 ? '' : 's'}`;
+    const toUpload = split.rows.filter(row => row.start !== null && row.end !== null && !row.uploaded).length;
+    const run = $('[data-split="run"]');
+    if (run) {
+      run.textContent = toUpload ? `Split and upload ${plural(toUpload)}` : 'Split and upload';
+      run.disabled = split.busy || !toUpload || check.errors.length > 0;
+    }
+    const toStart = split.rows.filter(row => row.uploaded && !row.started).length;
+    const all = $('[data-split="generate-all"]');
+    if (all) {
+      all.textContent = `Generate all ${plural(toStart)}`;
+      all.disabled = split.busy || !toStart;
+    }
+    $('#splitGenerateStep')?.classList.toggle('hidden', !split.rows.some(row => row.uploaded || row.started));
+  }
+
+  function setSplitRow(row, rowState, note) {
+    Object.assign(row, { state: rowState, note });
+    paintSplitTable();
+  }
+
+  function handleSplitAction(button) {
+    const split = contentState.admin?.split;
+    if (!split) return;
+    const action = button.dataset.split;
+    if (action === 'back') return closeBookSplitter();
+    if (action === 'read') return readSplitBook($('#splitPdfInput')?.files?.[0]);
+    if (action === 'view') return showSplitPage(splitRow(button.closest('[data-split-row]').dataset.splitRow), button.dataset.which);
+    if (action === 'run') return runBookSplit();
+    if (action === 'generate-all') return generateSplitChapters();
+  }
+
+  /**
+   * The page viewer under the table. It opens on a chapter's first or last page, steps through the
+   * book with Previous and Next, and can set the page on show as that chapter's first or last page.
+   */
+  async function showSplitPage(row, which, page = null) {
+    const split = contentState.admin?.split;
+    const box = $('#splitPreview');
+    if (!split?.book || !row || !box) return;
+    const total = split.book.pageCount;
+    let number = page ?? row[which];
+    if (!Number.isInteger(number)) {
+      // Nothing typed yet: start from the nearest page already known.
+      const earlier = split.rows.slice(0, split.rows.indexOf(row)).reverse().find(other => other.start !== null);
+      if (which === 'end' && row.start !== null) number = row.start;
+      else number = earlier ? (earlier.end ?? earlier.start) + 1 : 1;
+    }
+    number = Math.min(total, Math.max(1, number));
+    const what = `${which === 'start' ? 'first' : 'last'} page of Chapter ${row.chapter.number} (${row.chapter.name})`;
+    const isSet = row[which] === number;
+    const breakBefore = split.breaks.filter(value => value < number).pop();
+    const breakAfter = split.breaks.find(value => value > number);
+    box.innerHTML = `<div class="admin-form-row">
+        <button type="button" class="ghost-btn compact" data-preview="prev" ${number <= 1 ? 'disabled' : ''}>◀ Previous</button>
+        <label class="inline">Page <input type="number" id="splitPreviewPage" min="1" max="${total}" value="${number}" aria-label="Page to show"> of ${total}</label>
+        <button type="button" class="ghost-btn compact" data-preview="next" ${number >= total ? 'disabled' : ''}>Next ▶</button>
+        ${split.breaks.length ? `<button type="button" class="ghost-btn compact" data-preview="prev-break" ${breakBefore ? '' : 'disabled'}>« Chapter start</button>
+        <button type="button" class="ghost-btn compact" data-preview="next-break" ${breakAfter ? '' : 'disabled'}>Chapter start »</button>` : ''}
+      </div>
+      <div class="admin-form-row">
+        <button type="button" class="primary-btn compact" data-preview="use" ${isSet || split.busy ? 'disabled' : ''}>${escapeHtml(isSet ? `✓ Page ${number} is the ${what}` : `Use page ${number} as the ${what}`)}</button>
+        ${split.marked.includes(number) ? '<span class="content-sub small" id="splitPreviewNote">A bookmark starts a part of the book on this page.</span>'
+          : split.breaks.includes(number) ? '<span class="content-sub small" id="splitPreviewNote">This page looks like the first page of a chapter.</span>' : ''}
+      </div><canvas></canvas>`;
+    $('[data-preview="prev"]', box).addEventListener('click', () => showSplitPage(row, which, number - 1));
+    $('[data-preview="next"]', box).addEventListener('click', () => showSplitPage(row, which, number + 1));
+    $('[data-preview="prev-break"]', box)?.addEventListener('click', () => showSplitPage(row, which, breakBefore));
+    $('[data-preview="next-break"]', box)?.addEventListener('click', () => showSplitPage(row, which, breakAfter));
+    $('#splitPreviewPage', box).addEventListener('change', event => showSplitPage(row, which, Math.round(Number(event.target.value)) || number));
+    $('[data-preview="use"]', box).addEventListener('click', () => {
+      changeSplitPage(row, which, number);
+      showSplitPage(row, which, number);
+    });
+    if (page === null) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    try {
+      await window.OrbitBookSplit.drawPage(split.book.pdf, number, $('canvas', box), 520);
+    } catch (_) {
+      $('canvas', box)?.replaceWith(Object.assign(document.createElement('p'), { className: 'content-error', textContent: `Page ${number} could not be shown.` }));
+    }
+  }
+
+  /** Cuts each chapter out of the book and uploads it to its own chapter, one after another. */
+  async function runBookSplit() {
+    const admin = contentState.admin;
+    const split = admin?.split;
+    const tool = window.OrbitBookSplit;
+    if (!split?.book || !tool || split.busy) return;
+    if (tool.validate(splitRanges(split), split.book.pageCount, split.breaks, split.marked).errors.length) return paintSplitTable();
+    const todo = split.rows.filter(row => row.start !== null && row.end !== null && !row.uploaded);
+    if (!todo.length) return;
+    if (!confirm(`Cut out and upload ${todo.length} chapter PDF${todo.length === 1 ? '' : 's'}?\n\nEach one replaces the PDF already saved for that chapter, if there is one.`)) return;
+    const current = () => contentState.admin === admin && admin.split === split;
+    split.busy = true;
+    split.error = '';
+    renderBookSplitter();
+    let done = 0;
+    try {
+      split.source = split.source || await tool.openForCutting(split.file);
+      for (const row of todo) {
+        if (!current()) return;   // the screen was closed, or admin tools were locked
+        try {
+          setSplitRow(row, 'working', 'Cutting…');
+          const bytes = await tool.cut(split.source, row.start, row.end);
+          if (bytes.length > CHAPTER_PDF_LIMIT) throw new Error(`This chapter's PDF is ${(bytes.length / 1048576).toFixed(1)} MB. The limit is 20 MB.`);
+          setSplitRow(row, 'working', 'Uploading…');
+          const name = `${row.chapter.book}-ch${row.chapter.number}.pdf`;
+          await cloud.content.admin.uploadTextbook(row.chapter.id, new File([bytes], name, { type: 'application/pdf' }));
+          row.uploaded = true;
+          done += 1;
+          setSplitRow(row, 'done', `✓ Uploaded · ${row.end - row.start + 1} pages`);
+        } catch (error) {
+          setSplitRow(row, 'error', error.message);
+        }
+      }
+    } catch (error) {
+      split.error = error.message;
+    } finally {
+      split.busy = false;
+    }
+    if (!current()) return;
+    renderBookSplitter();
+    toast(done === todo.length ? `${done} chapter PDF${done === 1 ? '' : 's'} uploaded.` : `${done} of ${todo.length} uploaded. Check the chapters marked in red.`);
+  }
+
+  /** Starts a build for every uploaded chapter that has never been built. Each build is billed once. */
+  async function generateSplitChapters() {
+    const admin = contentState.admin;
+    const split = admin?.split;
+    if (!split || split.busy) return;
+    const uploaded = split.rows.filter(row => row.uploaded && !row.started);
+    if (!uploaded.length) return;
+    const current = () => contentState.admin === admin && admin.split === split;
+    split.busy = true;
+    split.error = '';
+    paintSplitTable();
+    try {
+      // A chapter that already has a build (running, waiting for review, published or failed) is never
+      // started again from here, so nothing is billed twice by accident.
+      const latest = await Promise.all(uploaded.map(row => cloud.content.admin.jobs(row.chapter.id).then(list => list.jobs?.[0] || null)));
+      if (!current()) return;
+      const todo = uploaded.filter((row, index) => !latest[index]);
+      uploaded.forEach((row, index) => {
+        if (!latest[index]) return;
+        row.started = true;
+        const status = String(latest[index].status || '').replace(/_/g, ' ');
+        setSplitRow(row, 'done', `✓ Uploaded · it already has a build (${status}). Open the chapter to build it again.`);
+      });
+      if (!todo.length) {
+        toast('Every uploaded chapter already has a build.');
+        return;
+      }
+      if (!confirm(`Start ${todo.length} build${todo.length === 1 ? '' : 's'}?\n\nClaude bills each chapter once. Three chapters build at a time, and each takes a few minutes. After that, Review and Publish each chapter.`)) return;
+      let started = 0;
+      for (const row of todo) {
+        if (!current()) return;
+        try {
+          await cloud.content.admin.startJob(row.chapter.id);
+          row.started = true;
+          started += 1;
+          setSplitRow(row, 'done', '✓ Uploaded · generation started');
+        } catch (error) {
+          setSplitRow(row, 'error', `Uploaded, but generation did not start: ${error.message}`);
+        }
+      }
+      toast(`Generation started for ${started} chapter${started === 1 ? '' : 's'}.`);
+    } catch (error) {
+      if (current()) split.error = error.message;
+    } finally {
+      split.busy = false;
+      if (current()) renderBookSplitter();
+    }
   }
 
   // ----- admin access: the admin claim (set by the owner) AND the admin PIN, both checked by the server -----

@@ -5684,6 +5684,25 @@ body.dark .admin-mismatch{background:#2a1c22}body.dark .admin-q.flagged{backgrou
 .admin-pin-form{display:flex;gap:8px;margin-top:4px}
 .admin-pin-form input{flex:1 1 auto;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--text);font-size:20px;letter-spacing:6px;text-align:center}
 .content-modal .admin-lock-btn{float:right;margin:0 40px 0 8px}
+/* Admin: split a whole book into chapter PDFs */
+.split-table-wrap{overflow-x:auto;margin-top:8px}
+.split-table{width:100%;border-collapse:collapse;font-size:12px}
+.split-table th{padding:6px;border-bottom:1px solid var(--line);color:var(--muted);font-size:9px;font-weight:900;letter-spacing:.6px;text-align:left;text-transform:uppercase;white-space:nowrap}
+.split-table td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.split-table td:first-child{min-width:150px}
+.split-table td:nth-child(2),.split-table td:nth-child(3){white-space:nowrap}
+.split-table small{display:block;margin-top:2px;color:var(--muted);font-size:10px;line-height:1.35}
+.split-table input[type=number]{width:62px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:12px}
+.split-table tr.bad input{border-color:var(--danger)}
+.split-table tr.skipped small{color:#925b10}
+.split-status{min-width:110px;color:var(--muted);font-size:11px;font-weight:700;line-height:1.35}
+.split-status.done{color:#176c53}
+.split-status.error{color:var(--danger)}
+#splitProblems .content-error,#splitProblems .admin-flag{margin:8px 0 0}
+#splitPreview{margin-top:12px}
+#splitPreview .content-sub{margin:0}
+#splitPreviewPage{width:64px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:12px}
+#splitPreview canvas{display:block;max-width:100%;height:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px}
 
 /* ==========================================================================
    Profile (redesigned): identity + stats, plan, default subject, account
